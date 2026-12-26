@@ -1,6 +1,7 @@
 """Paired, deterministic five-finger tests on the native C++ controller."""
 
 import csv
+from contextlib import contextmanager
 import os
 import select
 import time
@@ -103,13 +104,17 @@ def read_frame(device, timeout=5.0) -> str:
     return frame.decode("ascii")
 
 
-def record_cycle(device, mode: str, writer, cycle: int, condition=None) -> None:
-    fingers = [Finger(ch, cycle) for ch in FINGERS]
+def record_cycle(device, mode: str, writer, cycle: int, condition=None, *, fingers=None,
+                 disturbance=gap_delta) -> None:
+    if fingers is None:
+        fingers = [Finger(ch, cycle) for ch in FINGERS]
+    if len(fingers) != len(FINGERS):
+        raise ValueError("Expected five simulated fingers")
     rotation = Servo()
     for ms in range(0, CYCLE_MS, TICK_MS):
         t_ms = (cycle - 1) * CYCLE_MS + ms
         action = {0: "CLOSE", RELEASE_MS: "OPEN"}.get(ms, "TICK")
-        delta = gap_delta(condition, ms)
+        delta = disturbance(condition, ms)
         readings = [f.read(ms, delta) for f in fingers]
         version = "V2" if mode == "M2" else "V1"
         request = f"{version} {t_ms} {action} " + " ".join(str(v[0]) for v in readings)
@@ -135,6 +140,21 @@ def record_cycle(device, mode: str, writer, cycle: int, condition=None) -> None:
         rotation.advance(rotate)
 
 
+@contextmanager
+def device_process(executable, mode):
+    with subprocess.Popen([str(executable), mode], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, text=True, bufsize=1) as device:
+        try:
+            yield device
+            device.stdin.close()
+            if device.wait(timeout=5) != 0:
+                raise RuntimeError(f"{mode} simulator exited abnormally")
+        finally:
+            # Popen.__exit__ waits indefinitely, even after wait(timeout).
+            if device.poll() is None:
+                device.kill()
+
+
 def record(executable: Path, path: Path, condition=None) -> None:
     if condition is not None and condition not in CONDITIONS:
         raise ValueError(f"Unknown condition {condition!r}")
@@ -142,15 +162,6 @@ def record(executable: Path, path: Path, condition=None) -> None:
         writer = csv.writer(log)
         writer.writerow(FIELDS if condition is None else COMPARISON_FIELDS)
         for mode in (("M0", "M1") if condition is None else MODES):
-            with subprocess.Popen([str(executable), mode], stdin=subprocess.PIPE,
-                                  stdout=subprocess.PIPE, text=True, bufsize=1) as device:
-                try:
-                    for cycle in range(1, CYCLES + 1):
-                        record_cycle(device, mode, writer, cycle, condition)
-                    device.stdin.close()
-                    if device.wait(timeout=5) != 0:
-                        raise RuntimeError(f"{mode} simulator exited abnormally")
-                finally:
-                    # Popen.__exit__ waits indefinitely, even after wait(timeout).
-                    if device.poll() is None:
-                        device.kill()
+            with device_process(executable, mode) as device:
+                for cycle in range(1, CYCLES + 1):
+                    record_cycle(device, mode, writer, cycle, condition)

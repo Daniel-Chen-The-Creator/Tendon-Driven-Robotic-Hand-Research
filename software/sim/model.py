@@ -62,11 +62,17 @@ class Servo:
 
 
 class Finger:
-    def __init__(self, channel: dict, cycle: int):
-        offsets = FIX["gap_offsets_mm"]
-        stiffness = FIX["contact_n_per_mm_of_tendon"]
-        self.gap = channel["gap_mm"] + offsets[(cycle - 1) % len(offsets)]
-        self.stiffness = stiffness[(cycle - 1) // len(offsets)]
+    def __init__(self, channel: dict, cycle: int, *, contact=None):
+        if contact is None:
+            offsets = FIX["gap_offsets_mm"]
+            stiffness = FIX["contact_n_per_mm_of_tendon"]
+            self.gap = channel["gap_mm"] + offsets[(cycle - 1) % len(offsets)]
+            self.stiffness = stiffness[(cycle - 1) // len(offsets)]
+        else:
+            # A reconstructed or virtual placement supplies both values explicitly.
+            self.gap, self.stiffness = contact
+            if not all(math.isfinite(x) and x > 0 for x in contact):
+                raise ValueError("Expected a positive gap and stiffness")
         self.servo = Servo()
         self.channel = channel
         self.cycle = cycle

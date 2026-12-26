@@ -23,6 +23,15 @@ The full run builds in a temporary directory, runs the tests, reproduces the ori
 | `--baseline-only` | Run the tests and regenerate just the four original M0/M1 files. |
 | `--sanitize` | Build both executables with AddressSanitizer and UndefinedBehaviorSanitizer on a supported compiler. |
 
+## Reconstruction
+
+The [reconstruction study](RECONSTRUCTION.md) estimates gaps, stiffnesses and disturbance timing using only M0 observations, scores predictions against M1 and M2, and runs 120 additional virtual trials. Its outputs have a separate directory and a dedicated audit.
+
+```sh
+python3 software/reconstruct.py
+python3 software/check_reconstruction.py
+```
+
 ## Design
 
 Every 13 s cycle starts open, records 650 frames at 20 ms intervals and ends with a sample at 12.98 s. The host samples each fingertip and shaft before the command update, records the new command and advances the plant. The 10 s analysis window is [1.40, 11.40) s. Individual fingers can enter HOLD earlier. Release begins at 11.40 s. Closing commands use thousandths (‰) of the virtual span.

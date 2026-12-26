@@ -1,0 +1,6 @@
+source,start_ms,end_ms,estimated_delta_mm,fit_rmse_adc
+synthetic,1400,3200,0.0,0.2897
+synthetic,3200,5200,0.6515,0.3321
+synthetic,5200,7000,0.0,0.2897
+synthetic,7000,9000,-0.5494,0.2945
+synthetic,9000,11400,0.0,0.2897

@@ -12,3 +12,7 @@ __pycache__/
 !/results/simulation/comparison/*.json
 !/results/simulation/comparison/*.html
 !/results/simulation/comparison/*.svg
+!/results/simulation/reconstruction/
+/results/simulation/reconstruction/*
+!/results/simulation/reconstruction/*.csv
+!/results/simulation/reconstruction/*.json
