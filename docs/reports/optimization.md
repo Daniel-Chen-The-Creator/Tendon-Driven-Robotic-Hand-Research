@@ -53,3 +53,20 @@ Prediction at fixed M2P tuning reduced motion in all three grids. Its effect on 
 The [paired contrasts](../../results/simulation/ablation/contrasts.csv) include empirical 2.5th and 97.5th percentiles from 2,000 resamples of five whole placements within each stiffness profile. Each draw preserves the dependent readings within a placement. At fixed M2P tuning the pooled return differences were -0.018, +0.310 and +0.512 percentage points. All three intervals include zero at reported precision. These ranges describe variation in the synthetic placement sample.
 
 The [summary](../../results/simulation/ablation/summary.csv), [design](../../results/simulation/ablation/design.json) and [compressed cycles](../../results/simulation/ablation/cycles.csv.gz) are identified by the [manifest](ablation.sha256). Each four-bit mask records the edges at 3.20, 5.20, 7.00 and 9.00 s in order from the least significant bit. Run `python3 software/ablation.py --audit` to recompute the tables. The full regeneration command is `python3 software/ablation.py --check --workers 4`.
+
+## Lift and pull
+
+[Paired trial histories](../../results/simulation/pulse/pairs.csv) distinguish motion after support removal at 1.40 s from the effect of the 0.70 N pull at 3.20 s. All 320 primary pairs had identical sampled physical and controller states through the start of the pulse. Only the scheduled load changes at that instant. The first crossing of 5 mm is counted once, including cases that cross before the pulse. The 20 mm catch is a separate terminal event.
+
+| Mode | Scheduled pulls | Above 5 mm before pull | Still eligible for first crossing | First crossed at or after pull | Within 5 mm throughout | Reached catch before pull | New catches after onset |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| M0 | 80 | 0 | 80 | 5 | 75 | 0 | 1 |
+| M1 | 80 | 55 | 25 | 5 | 20 | 51 | 9 |
+| M2R | 80 | 60 | 20 | 0 | 20 | 45 | 15 |
+| M2P | 80 | 60 | 20 | 0 | 20 | 45 | 15 |
+
+In each feedback arm, 15 blocks had already crossed 5 mm and had yet to reach the catch. These reached the catch under pull. No matching steady trial reached it after 3.20 s. Zero new 5 mm crossings therefore coexist with a substantial pull response. The primary binary outcome alone cannot resolve that response.
+
+For each pair still under observation at pulse onset, the largest simultaneous difference in downward travel was measured every 20 ms over 3.20 to 3.80 s. Means were 4.53 mm for M2R and 3.43 mm for M2P across 35 pairs each. The catch caps these differences. In the separate mass and friction grid, nine trials in each feedback arm crossed 5 mm only under pull. These are nine of 59 eligible M2R cases and nine of 58 eligible M2P cases.
+
+The [analysis](../../software/pulse.py) also pairs 400 sensitivity cases and 520 sensor cases after removing 40 repeated clean pairs. The [group table](../../results/simulation/pulse/groups.csv) reports each denominator. Run `python3 software/pulse.py --check` to rebuild both tables and compare their bytes with the [manifested exports](pulse.sha256).

@@ -31,6 +31,8 @@ M2P adjusts M2R's feedback using four recent command changes. It retains the ±3
 
 The model-signal gain was concentrated in negative drift. At twice the nominal amplitude, both controllers reached the travel limit in all [194 missed intervals](results/simulation/robustness/twofold.csv). In the separate [planar block study](results/simulation/mechanics/groups.csv), fixed closure met the displacement criterion in 155 of 160 runs, with a higher average peak model load of 5.29 N per run compared with 1.47 N for M2P. These results describe the assumed mechanics. Physical retention and force remain unmeasured.
 
+The [pulse timing analysis](docs/reports/optimization.md#lift-and-pull) separates loss of support from the later pull. For both M2R and M2P, 60 of 80 blocks exceeded 5 mm before the pulse. Of the 35 still above the catch plane, 15 reached it after the pull began.
+
 Download [the offline viewer](results/simulation/mechanics/replay.html) and open the file locally. In **Object motion**, compare block B at 3.30 s under pull. Select **Contact response** to inspect the model and delivered signals. The viewer includes 5,040 complete trajectories and the mass–friction sensitivity grid.
 
 ```sh

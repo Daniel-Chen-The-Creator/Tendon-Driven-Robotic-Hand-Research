@@ -40,3 +40,7 @@ __pycache__/
 !/results/simulation/ablation/contrasts.csv
 !/results/simulation/ablation/design.json
 !/results/simulation/ablation/cycles.csv.gz
+!/results/simulation/pulse/
+/results/simulation/pulse/*
+!/results/simulation/pulse/pairs.csv
+!/results/simulation/pulse/groups.csv

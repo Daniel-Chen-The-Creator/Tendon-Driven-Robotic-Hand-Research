@@ -17,6 +17,7 @@ MANIFESTS = {
 }
 EXTENSIONS = {
     "ablation": (4, "cd30a8f2ff1924c8d9581f549533ff13d6c5631e72a9e25c778b4c42dfc4e876"),
+    "pulse": (2, "a45867dc4f9015aa222a29e3c9165526e4858a08b137216b807a66ad79532c6c"),
 }
 
 
@@ -101,6 +102,7 @@ def main():
     run("node", "--test", *(str(path.relative_to(ROOT)) for path in tests))
     if opts.full:
         run(sys.executable, "software/ablation.py", "--audit")
+        run(sys.executable, "software/pulse.py", "--check")
         for study in ("results", "reconstruction", "refinement", "studies"):
             run(sys.executable, f"software/check_{study}.py")
         for artifact in ("analysis", "replay"):

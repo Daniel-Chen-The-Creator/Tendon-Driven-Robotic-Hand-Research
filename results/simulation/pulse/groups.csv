@@ -1,0 +1,11 @@
+source,study,mode,pairs,crossed_before,at_risk_5mm,crossed_after,within,caught_before,at_risk_catch,caught_after,steady_caught_after,steady_within,pull_only_crossing,steady_only_crossing,available_segments,mean_peak_paired_difference_mm
+synthetic,primary,M0,80,0,80,5,75,0,80,1,0,80,5,0,80,1.205135
+synthetic,primary,M1,80,55,25,5,20,51,29,9,0,25,5,0,29,4.63661
+synthetic,primary,M2P,80,60,20,0,20,45,35,15,0,20,0,0,35,3.434954
+synthetic,primary,M2R,80,60,20,0,20,45,35,15,0,20,0,0,35,4.52687
+synthetic,sensitivity,M0,100,0,100,4,96,0,100,4,0,100,4,0,0,
+synthetic,sensitivity,M1,100,40,60,33,27,40,60,27,0,60,33,0,0,
+synthetic,sensitivity,M2P,100,42,58,9,49,40,60,8,0,58,9,0,0,
+synthetic,sensitivity,M2R,100,41,59,9,50,39,61,9,0,59,9,0,0,
+synthetic,sensor,M2P,260,260,0,0,0,131,129,129,0,0,0,0,0,
+synthetic,sensor,M2R,260,260,0,0,0,138,122,122,0,0,0,0,0,
