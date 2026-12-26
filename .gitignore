@@ -16,3 +16,9 @@ __pycache__/
 /results/simulation/reconstruction/*
 !/results/simulation/reconstruction/*.csv
 !/results/simulation/reconstruction/*.json
+!/results/simulation/refinement/
+/results/simulation/refinement/*
+!/results/simulation/refinement/*.csv
+!/results/simulation/refinement/*.csv.gz
+!/results/simulation/refinement/*.json
+!/results/simulation/refinement/replay.html

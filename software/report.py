@@ -1,4 +1,4 @@
-"""Render the two English technical reports from the audited synthetic datasets.
+"""Render the English technical reports from the audited synthetic datasets.
 
 Requires ReportLab. The simulation and its audits do not import this module.
 """
@@ -21,6 +21,7 @@ OUT = ROOT / "docs/reports"
 BASE = ROOT / "results/simulation"
 STUDY = BASE / "comparison"
 RECON = BASE / "reconstruction"
+REV = BASE / "refinement"
 W, H, L, R = 612, 792, 52, 560
 WIDTH = R - L
 INK, BODY, GRAY, PALE, SKY, RULE, WHITE = map(HexColor, (
@@ -221,9 +222,9 @@ def overview(p, meta):
            "gap and stiffness. Each controller ran with and without two prescribed gap changes. "
            f"During the disturbed 10 s hold, mean absolute error fell from {d['M1']['mae_adc']:.2f} "
            f"counts under contact stop to {d['M2']['mae_adc']:.2f} under feedback. "
-           "Feedback also produced a deeper transient minimum and required additional motion. "
-           "The study measures signal regulation in a deterministic model. Grasp retention and "
-           "physical fingertip force remain unmeasured.", 11.65, 17.15, end=376)
+           "Feedback required additional motion. In a second set of placements, M2 missed two of "
+           "400 returns. Revised feedback recovered both, with more rate limiting. The model "
+           "cannot establish grasp retention or physical force.", 11.55, 17.05, end=376)
     p.legend(410)
     p.text(L, 442, "Raw ADC counts", 9.5, "Medium", GRAY)
     p.signal(trace(STUDY / "disturbed.csv", 1, "index"), 462, 622,
@@ -468,14 +469,49 @@ def inference(p):
            "in-band samples. Both later registered 413 counts, one above the upper boundary.")
 
 
+def revision_summary(p):
+    p.page("Controller revision", "Paired evaluation of revised feedback")
+    p.title("Recovery under revised feedback")
+    p.para(131, "In both missed intervals the original M2 filter read 386 at 3.60 s. The raw signal "
+           "had already reached 400 or 401. One further command increment advanced the simulated "
+           "pulse width by one tick. A reading of 413 broke each run at 3.68 s. The same excursion "
+           "recurred every 100 ms through 5.18 s.", end=192)
+    p.sub(226, "A smaller internal deadband")
+    p.para(250, "M2R weights the new reading by 1/2, reduces the internal half-width from 12 to 10 "
+           "counts and divides excess error by 12 instead of 32. The rate and travel bounds are "
+           "unchanged. Both affected fingers began a qualifying run at 3.52 s and reached the tenth "
+           "reading at 3.70 s. Each stayed within 388 to 412 counts for 84 consecutive readings.", end=312)
+    meta = json.loads((REV / "metrics.json").read_text(encoding="utf-8"))
+    rows = []
+    for cohort, label in (("grid", "Grid"), ("reconstructed", "Reconstructed")):
+        for mode in ("M2", "M2R"):
+            r = meta["groups"][cohort+"-disturbed"][mode]
+            rows.append([label, mode, f"{r['mae_adc']:.3f}", f"{r['in_band_pct']:.2f}%",
+                         f"{r['recovered']}/400", int(r["recovery_median_ms"]), f"{r['rate_limited_ticks']:,}"])
+    p.table(341, [110, 50, 59, 67, 63, 76, 83],
+            ["Placement", "Mode", "MAE", "In band", "Returns", "Onset (ms)", "Rate clips"],
+            rows, height=24, left=(0, 1), highlights=(1, 3))
+    p.note(483, "Table 7.  Each row comprises 20 disturbed placements, 100 finger cycles and 50,000 "
+           "HOLD readings. MAE is in raw ADC counts. Onset is the median delay to the first reading "
+           "of a qualifying run among returns. Neither mode triggered travel clipping.", end=526)
+    p.sub(558, "Limits of the revision")
+    p.para(582, "The same 40 placements informed parameter selection. On 20 new placements, M2R "
+           "returned in 400 of 400 intervals at the fitted amplitude and at 1.25 times that amplitude. "
+           "At twice the amplitude, M2R returned in 202 intervals and M2 in 201. Travel clipping "
+           "occurred in every remaining M2R miss on the new placements.", end=651)
+    p.note(686, "The accompanying report, Contact recovery under bounded feedback, gives the individual "
+           "traces, a single-increment intervention, the 30-setting screen and all seven amplitude "
+           "comparisons. These are matched simulations under a common plant model.")
+
+
 def discussion(p):
     p.page("Conclusion and references", "Interpretation and reproducibility")
     p.title("Interpretation and reproducibility")
-    p.para(132, "Under the prescribed disturbances, bounded feedback reduced mean target error in every "
-           "matched scene. It required more command motion and sometimes produced a deeper initial "
-           "dip. These results support a narrower conclusion than the physical retention question "
-           "in the research handbook [5]. The controller can regulate a synthetic contact signal "
-           "within a limited disturbance range.", end=210)
+    p.para(132, "Compared with contact stop, M2 reduced mean target error under disturbance at the "
+           "cost of additional motion and a deeper initial dip. Across the 40 disturbed placements "
+           "used for selection, M2R reduced the five-finger mean error by 1.982 to 4.103 counts "
+           "relative to M2. With steady geometry, M2R improved 25 placements, tied 10 and increased "
+           "error in five. The physical retention question in the handbook [5] remains open.", end=210)
     p.sub(245, "Scope of inference")
     p.para(269, "The gain sweep and the primary comparison share a deterministic grid. Repeated samples "
            "within a cycle are dependent. The second study varies placement within the same model. "
@@ -483,13 +519,14 @@ def discussion(p):
            "require installed-sensor calibration, repeated placements and a displacement record. "
            "Friction, compliance between fingers, slip, drift and power limits remain unmodeled.", end=344)
     p.sub(381, "Reproduction")
-    p.para(404, "Use Python 3.9 or later and a C++11 compiler. From the repository root, run the first "
-           "pair of commands for the controller study and the second pair for reconstruction. The "
-           "verification supplement describes the reference files and the regression tests.", 10.9, 15.5, end=442)
-    p.rect(L, 460, WIDTH, 60, SOFT)
+    p.para(404, "Use Python 3.9 or later and a C++11 compiler. Run each row from the repository root, "
+           "from left to right. The three rows cover the original comparison, reconstruction and "
+           "controller revision. The verification supplement documents the audits.", 10.9, 15.5, end=442)
+    p.rect(L, 453, WIDTH, 75, SOFT)
     for i, cmd in enumerate(("python3 software/run.py", "python3 software/check_results.py",
-                             "python3 software/reconstruct.py", "python3 software/check_reconstruction.py")):
-        p.text(L+12+229*(i % 2), 482+(i//2)*21, cmd, 9.5, "Medium", width=248)
+                             "python3 software/reconstruct.py", "python3 software/check_reconstruction.py",
+                             "python3 software/refine.py", "python3 software/check_refinement.py")):
+        p.text(L+12+220*(i % 2), 473+(i//2)*21, cmd, 9.3, "Mono", width=262)
     p.sub(558, "References")
     refs = [
         "R. R. Ma, L. U. Odhner and A. M. Dollar. A Modular, Open-Source 3D Printed Underactuated "
@@ -509,7 +546,7 @@ def discussion(p):
 
 
 def paper():
-    p = Paper("Bounded feedback for fingertip contact control", "Fingertip contact control", 8)
+    p = Paper("Bounded feedback for fingertip contact control", "Fingertip contact control", 9)
     meta = json.loads((STUDY / "metrics.json").read_text(encoding="utf-8"))
     overview(p, meta)
     design(p)
@@ -518,12 +555,13 @@ def paper():
     transient(p)
     sensitivity(p)
     inference(p)
+    revision_summary(p)
     discussion(p)
     return p.finish()
 
 
 def supplement():
-    p = Paper("Verification of the contact-control simulation", "Simulation verification", 2)
+    p = Paper("Verification of the contact-control simulation", "Simulation verification", 3)
     p.page("Reference data", "M0 and M1 reference data")
     p.title("M0 and M1 reference data")
     p.para(131, "The original experiment comprises 20 matched scenes per controller, five finger "
@@ -574,11 +612,10 @@ def supplement():
         p.para(y+11, desc, 10, 13.25, width=368, x=L+140, end=y+42)
     p.line(L, 452, R, 452)
     p.sub(486, "Verification results")
-    p.para(510, "All 14 C++ tests, 41 Python tests and two JavaScript tests passed. The latter "
-           "exercise replay controls with a simulated document. Audits checked 390,000 replay "
-           "samples, 200,000 withheld HOLD readings and 78,000 virtual trial frames. Python "
-           "3.9.6 and 3.11.5 produced identical exports. Native checks also ran with "
-           "AddressSanitizer and UndefinedBehaviorSanitizer.", 10.8, 15.4, end=583)
+    p.para(510, "All 18 C++ tests, 48 Python tests and seven JavaScript tests passed. The JavaScript "
+           "tests exercised both English replays with a simulated document. Original audits checked "
+           "390,000 comparison samples, 200,000 withheld HOLD readings and 78,000 virtual trial "
+           "frames. The revised study adds the checks on the following page.", 10.8, 15.4, end=583)
     p.text(L, 612, "Original fixture", 9.5, "Medium", GRAY)
     p.text(L+110, 612, "SHA-256", 9.5, "Medium", GRAY)
     p.line(L, 621, R, 621, INK)
@@ -588,6 +625,229 @@ def supplement():
         p.text(L, y, name, 9.7, "Medium")
         p.text(L+110, y, digest, 9.5, "Mono", width=WIDTH-110)
     p.note(714, "Table S2.  All four digests match the original reference. Every value is synthetic.")
+    p.page("Controller revision", "Trace and replay verification")
+    p.title("Trace and replay verification")
+    p.para(131, "The revision preserves the four original fixtures, nine comparison files and nine "
+           "reconstruction files. The archived manifest at commit 7017d21 identifies all 22 files. "
+           "The current manifest adds 11 exports in a separate directory.", end=181)
+    p.table(205, [154, 69, 102, 90, 93], ["Native runs", "Pairs", "Cycles", "Fingers", "Samples"],
+            [["Original grid", 40, 160, 800, "520,000"], ["Reconstruction", 40, 160, 800, "520,000"],
+             ["New placements", 140, 280, "1,400", "910,000"], ["Total", 220, 600, "3,000", "1,950,000"]],
+            highlights=(3,), height=23.5)
+    p.note(346, "Table S3.  A pair denotes one matched scenario. Grid and reconstruction scenarios "
+           "include M0, M1, M2 and M2R. New placements include M2 and M2R. The last two columns "
+           "count finger cycles and 20 ms finger samples, respectively.", end=387)
+    p.sub(419, "Independent checks")
+    p.para(443, "A Python reference rebuilt each command, state, feedback flag and modeled reading "
+           "without using the native decisions. It shares the forward model. Time, digit, state, raw "
+           "and filtered counts, command and fault matched the historical records in 240 repeated "
+           "cycles. The two diagnostic traces and the parameter screen are separate from these runs.",
+           10.8, 15.5, end=510)
+    p.para(535, "The replay decoder reproduced 8,800 interval scores. Automated checks covered 220 "
+           "scenarios and five digits, time navigation, playback and both directions of outcome change. "
+           "Offscreen WebKit renders at 320, 390, 850 and 1,110 pixels checked the layout separately.",
+           10.8, 15.5, end=596)
+    p.sub(629, "Repeatability")
+    p.para(653, "Clean builds with Python 3.9.6 and 3.11.5 regenerated all 33 files byte for byte. "
+           "The native programs also ran with AddressSanitizer and UndefinedBehaviorSanitizer. "
+           "These checks assess software behavior. There were no hardware measurements.",
+           10.8, 15.5)
+    return p.finish()
+
+
+def intervention_panel(p, left, top, width, rows, digit, label):
+    """Align the lagging filter and the first out-of-band reading to actual sample times."""
+    x = lambda ms: left + 23 + (ms-3520)*(width-32)/260
+    y = lambda adc: top + (420-adc)*132/70
+    p.text(left, top-17, label+"   "+digit, 11.5, "Medium")
+    p.rect(x(3520), y(412), x(3780)-x(3520), y(388)-y(412), PALE)
+    for adc in (350, 370, 388, 400, 412):
+        p.line(x(3520), y(adc), x(3780), y(adc), RULE, .45)
+        p.text(left+17, y(adc)+3, adc, 8.3, "Text", GRAY, "right")
+    for ms in (3520, 3600, 3680, 3780):
+        p.text(x(ms), top+149, f"{ms/1000:.2f}", 8.6, "Text", GRAY, "center")
+    sample = [r for r in rows if r["pair_id"] == label and r["mode"] == "M2"
+              and 3520 <= int(r["t_ms"]) <= 3780]
+    for field, color, dash in (("filtered_adc", SKY, (3, 2)), ("raw_adc", INK, ())):
+        p.path([(x(int(r["t_ms"])), y(int(r[field]))) for r in sample], color, 1.65, dash)
+    for ms, value, color in ((3600, 386, SKY), (3680, 413, INK)):
+        p.dot(x(ms), y(value), color, 2.9)
+    p.text(x(3600)+6, y(386)+13, "386", 9, "Medium", INK)
+    p.text(x(3680), y(413)-7, "413", 9, "Medium", INK, "center")
+
+
+def paper_cases(p):
+    p.page("Matched simulation", "Contact recovery under bounded feedback")
+    p.text(L, 105, "Contact recovery under", 36, "Medium")
+    p.text(L, 147, "bounded feedback", 36, "Medium")
+    p.text(L, 178, "Two missed returns in a five-finger tendon-driven hand model", 15, "Text", GRAY)
+    p.para(218, "In 20 reconstructed placements, the original controller (M2) returned to its target "
+           "range in 398 of 400 intervals. Both misses followed a 0.6515 mm increase in contact gap. "
+           "A revised controller (M2R) restored both runs without changing the scoring rule. The "
+           "comparison uses simulated fingertip readings from an analog-to-digital converter (ADC).",
+           11.15, 16.3, end=282)
+    p.sub(316, "Two interrupted runs")
+    p.line(L, 336, L+22, 336, INK, 1.65)
+    p.text(L+29, 339, "Raw ADC", 9.4, "Medium")
+    p.line(L+115, 336, L+137, 336, SKY, 1.65, (3, 2))
+    p.text(L+144, 339, "M2 filter", 9.4, "Medium")
+    p.rect(L+237, 330, 21, 11, PALE)
+    p.text(L+265, 339, "Scoring band", 9.4, "Medium")
+    p.text(R, 339, "Cycle time (s)", 9.4, "Text", GRAY, "right")
+    records = read_csv(REV / "case_traces.csv")
+    intervention_panel(p, L, 390, 240, records, "Ring finger", "SIM-058")
+    intervention_panel(p, L+267, 390, 241, records, "Middle finger", "SIM-070")
+    p.note(564, "Figure 1.  After a gap step at 3.20 s, both raw signals entered the inclusive 388 to "
+           "412 band at 3.52 s. At 3.60 s the lagging filter was still below the band. A reading of "
+           "413 at 3.68 s ended each eight-sample run. The two traces share a 20 ms sampling period.",
+           end=607)
+    p.sub(642, "Recovery criterion")
+    p.para(665, "A return requires ten consecutive raw readings in band before the next transition or "
+           "release. Onset is the first of those samples. Confirmation is the tenth, 180 ms later. "
+           "M2R began both qualifying runs after 320 ms and confirmed them after 500 ms. Each "
+           "run lasted for all 84 remaining samples in the interval.", 10.9, 15.6)
+
+
+def paper_probe(p):
+    p.page("Mechanism", "One additional PWM tick")
+    p.title("One additional PWM tick")
+    p.para(130, "Both cases used profile V4 with stiffness 0.90004 N/mm. The ring finger confirmed "
+           "contact at 800 ms and the middle finger at 660 ms. Their contact commands were 400 "
+           "and 330 thousandths of the virtual span (‰), respectively. Both trials used the same "
+           "gap step and neither finger reached its travel clamp.", end=195)
+    p.sub(218, "The command at 3.60 s")
+    data = read_csv(REV / "case_traces.csv")
+    probes = read_csv(REV / "probe.csv")
+    digits = read_csv(REV / "digits.csv")
+    rows, results = [], []
+    for key, digit in (("SIM-058", "ring"), ("SIM-070", "middle")):
+        for mode in ("M2", "M2R"):
+            trial = [r for r in data if r["pair_id"] == key and r["mode"] == mode]
+            before, now = trial[19:21]
+            change = lambda k: before[k]+" to "+now[k] if before[k] != now[k] else now[k]
+            rows.append([key, mode, now["raw_adc"], now["filtered_adc"], change("command_permille"),
+                         change("pwm_ticks"), trial[24]["raw_adc"]])
+            record = next(r for r in digits if r["pair_id"] == key and r["mode"] == mode
+                          and r["finger"] == digit)
+            values = [int(r["raw_adc"]) for r in trial[-30:]]
+            results.append([key, mode, max(int(r["consecutive"]) for r in trial),
+                            f"{min(values)} to {max(values)}", f"{float(record['mae_adc']):.3f}",
+                            record["variation_permille"], record["rate_limited_ticks"]])
+    p.table(237, [73, 53, 50, 65, 96, 84, 87],
+            ["Case", "Mode", "Raw", "Filter", "Closure (‰)", "PWM ticks", "Raw at 3.68 s"],
+            rows, height=22.5, left=(0, 1), highlights=(1, 3))
+    p.note(371, "Table 1.  Counts precede the command update. Closure and pulse-width modulation (PWM) "
+           "entries show both commands when the value changed from 3.58 to 3.60 s. The tick count "
+           "is relative to virtual open. No pulse was sent to a servo.", end=412)
+    p.sub(440, "Single-step intervention")
+    tails = []
+    for key in ("SIM-058", "SIM-070"):
+        values = [int(r["raw_adc"]) for r in probes if r["pair_id"] == key][-30:]
+        tails.append(f"{min(values)} to {max(values)}")
+    p.para(463, "A diagnostic Python run held the 3.58 s command for one more sample, then resumed "
+           "M2 feedback. The final 600 ms spanned "+tails[0]+" counts for the ring finger and "+
+           tails[1]+" for the middle finger. Both runs qualified. This isolates the effect of one "
+           "increment within the model. The intervention is excluded from the controller comparison.",
+           10.7, 15.4, end=522)
+    p.table(542, [73, 53, 66, 86, 69, 87, 74],
+            ["Case", "Mode", "Longest", "Tail (ADC)", "MAE", "Variation (‰)", "Rate clips"],
+            results, height=22, left=(0, 1), highlights=(1, 3))
+    p.note(674, "Table 2.  Longest run and final 600 ms range refer to the first interval, [3.20, 5.20) s. "
+           "M2 recorded 413 every 100 ms for 16 excursions in each case. Error relative to 400, "
+           "command variation and rate clipping cover the full 10 s HOLD. Time below 300 remained "
+           "300 ms for each finger under both controllers.")
+
+def paper_selection(p):
+    p.page("Controller design", "Feedback and parameter selection")
+    p.title("Feedback and parameter selection")
+    p.para(131, "Each finger closes by 10‰ per 20 ms until three consecutive readings reach 300. "
+           "That command becomes the anchor C. The filter initializes at the confirming reading. "
+           "From the next sample, both controllers regulate the deviation from 400 counts. Neither "
+           "receives the disturbance times, trial identities or contact geometry.", end=192)
+    p.rect(L, 211, WIDTH, 93, SOFT)
+    for j, line in enumerate((
+            "q(t) = round((1 - a) q(t-1) + 16 a x(t))",
+            "e(t) = 400 - round(q(t) / 16)",
+            "du   = sign(e) min(3, ceil(max(0, |e| - b) / D))",
+            "u(t) = clamp(u(t-1) + du, max(20, C - 70), min(600, C + 70))")):
+        p.text(L+12, 231+19*j, line, 10.3, "Mono")
+    p.note(324, "The raw count x enters an exponential filter with four fractional bits and half-up "
+           "rounding. The new-sample weight is a, the internal half-width is b and D converts excess "
+           "error to a closure increment. Only the applied command carries forward.", end=364)
+    p.sub(394, "Screening on the original placements")
+    p.para(418, "A Python reference evaluated 30 combinations on 20 grid and 20 reconstructed "
+           "placements with gap steps. Six met all criteria. M2R gave the lowest mean absolute error "
+           "(MAE) among them. Native runs reproduced the M2 and M2R summaries.", 10.7, 15.3, end=463)
+    sweep = read_csv(REV / "tuning.csv")
+    rows = []
+    for name, args in (("M2", (4,12,32)), ("Weight only", (2,12,32)), ("Band only", (4,10,32)),
+                       ("Divisor only", (4,12,12)), ("M2R", (2,10,12)), ("Higher gain", (2,10,8))):
+        v = next(r for r in sweep if tuple(int(r[k]) for k in ("smoothing","control_band","divisor")) == args)
+        rows.append([name, f"1/{args[0]}", *args[1:], f"{float(v['mae_adc']):.3f}",
+                     v["recovered"]+"/800", f"{float(v['variation_permille']):.3f}",
+                     f"{int(v['rate_limited_ticks']):,}"])
+    p.table(477, [99, 42, 32, 32, 61, 78, 88, 76],
+            ["Setting", "a", "b", "D", "MAE", "Returns", "Variation (‰)", "Rate clips"],
+            rows, height=22.1, highlights=(4,))
+    p.note(655, "Table 3.  Eligible settings recovered every interval, avoided travel clipping, kept "
+           "all raw samples in band and commands constant over the last 600 ms of each plateau, and "
+           "did not exceed M2 mean command variation. The screen used 1,000 plateaus and 100,000 "
+           "HOLD samples. A rate clip means a request exceeded 3‰. Reducing only the internal "
+           "half-width recovered both misses but increased mean command variation.")
+
+
+def paper_scales(p):
+    p.page("Sensitivity", "Limits on new placements")
+    p.title("Limits on new placements")
+    p.para(131, "A second seed (40214) generated 20 placements outside the parameter screen. Each "
+           "of four profiles supplied five placements. Both controllers used the same gap, stiffness "
+           "and jitter for each pair. The two fitted changes of +0.6515 and −0.5494 mm were scaled "
+           "together. Each scale reused the same placements.", end=191)
+    p.sub(217, "Raw readings in the target band")
+    p.line(L, 238, L+24, 238, INK, 1.55, (4, 3))
+    p.text(L+31, 241, "M2", 9.5, "Medium")
+    p.line(L+92, 238, L+116, 238, SKY, 2.1)
+    p.text(L+123, 241, "M2R", 9.5, "Medium")
+    p.text(R, 241, "Disturbance scale", 9.4, "Text", GRAY, "right")
+    meta = json.loads((REV / "metrics.json").read_text(encoding="utf-8"))
+    keys = sorted(k for k in meta["groups"] if k.startswith("challenge-"))
+    x = lambda j: L+34+(R-L-50)*j/6
+    y = lambda v: 373-(v-40)*1.8
+    for n in (40,60,80,100):
+        p.line(x(0), y(n), x(6), y(n))
+        p.text(x(0)-7, y(n)+3, f"{n}%", 8.9, "Text", GRAY, "right")
+    for j, key in enumerate(keys):
+        p.text(x(j), 389, key.split("-")[1], 9.3, "Text", GRAY, "center")
+    for m, color, size, dash in (("M2",INK,1.55,(4,3)), ("M2R",SKY,2.1,())):
+        pts = [(x(j), y(meta["groups"][key][m]["in_band_pct"])) for j,key in enumerate(keys)]
+        p.path(pts, color, size, dash)
+        for a,b in pts:
+            p.dot(a, b, color, 2.7)
+    p.note(411, "Figure 2.  Each point represents 50,000 HOLD samples. The fraction in band uses "
+           "every raw reading. An interval can qualify even if later readings leave the band.", end=438)
+    rows = []
+    for key in keys:
+        a,b = (meta["groups"][key][m] for m in ("M2","M2R"))
+        c = meta["paired_returns"][key]
+        rows.append([key.split("-")[1], f"{a['mae_adc']:.3f}", f"{b['mae_adc']:.3f}",
+                     a["recovered"], b["recovered"], c["gained"], c["lost"], f"{b['saturated_ticks']:,}"])
+    p.table(450, [55, 65, 67, 59, 61, 54, 48, 99],
+            ["Scale", "M2 MAE", "M2R MAE", "M2 returns", "M2R returns", "Gains", "Losses", "M2R travel clips"],
+            rows, height=20.4, highlights=(5,), size=9.9)
+    p.note(632, "Table 4.  Each controller had 400 opportunities per scale. A gain means only M2R "
+           "returned. A loss means only M2 returned. Clips count individual saturated commands.", end=657)
+    p.para(677, "At 1.75 times the fitted amplitude, M2R gained four intervals and lost two. The "
+           "little finger in V2-1 and index in V3-3 settled at 387 to 391 counts. All 322 M2R misses "
+           "across the seven scales included travel clipping. The results depend on this plant and "
+           "cannot establish physical force or object retention.", 10.4, 14.3)
+
+
+def revision_paper():
+    p = Paper("Contact recovery under bounded feedback", "M2 controller study", 4)
+    paper_cases(p)
+    paper_probe(p)
+    paper_selection(p)
+    paper_scales(p)
     return p.finish()
 
 
@@ -600,7 +860,8 @@ def main():
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != sha:
             raise ValueError(f"Review report interpretations after a data change in {name}")
     fonts()
-    docs = {"contact-control.pdf": paper(), "verification.pdf": supplement()}
+    docs = {"contact-control.pdf": paper(), "m2-refinement.pdf": revision_paper(),
+            "verification.pdf": supplement()}
     for name, content in docs.items():
         if args.check:
             if (OUT / name).read_bytes() != content:

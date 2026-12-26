@@ -2,11 +2,34 @@
 
 An independent study of fingertip feedback in a five-finger tendon-driven hand.
 
-[Research paper](docs/reports/contact-control.pdf) · [Verification](docs/reports/verification.pdf) · [Interactive replay](results/simulation/comparison/replay.html) · [Weekly journal](docs/weeks_journals/README.md)
+[All reports](docs/reports/) · [M2 revision](docs/reports/m2-refinement.pdf) · [Research paper](docs/reports/contact-control.pdf) · [Verification](docs/reports/verification.pdf) · [Weekly journal](docs/weeks_journals/README.md)
 
-[Simulation methods](software/README.md) · [Paired results](results/simulation/comparison/paired.csv) · [Reconstruction](software/RECONSTRUCTION.md) · [Virtual trial data](results/simulation/reconstruction/trials.csv)
+[Interactive replay](results/simulation/refinement/replay.html) · [Simulation methods](software/README.md) · [Paired results](results/simulation/refinement/contrasts.csv) · [Reconstruction](docs/reports/reconstruction.md) · [Data dictionary](docs/reports/refinement.md)
 
-## Simulation results
+## M2 contact recovery
+
+The revised controller, M2R, recovered both intervals missed by the original M2. In SIM-058 (ring finger) and SIM-070 (middle finger), filter lag prompted one extra PWM tick. A raw reading of 413 interrupted each eight-sample run. With M2R, each finger recorded 84 consecutive readings in the unchanged 388–412 range. The first reading occurred 320 ms after the gap change and the tenth at 500 ms.
+
+| Disturbed placements | M2 returns | M2R returns | M2 MAE (counts) | M2R MAE (counts) |
+|---|---:|---:|---:|---:|
+| Original grid | 400/400 | 400/400 | 14.298 | 11.231 |
+| Reconstructed, seed 40213 | 398/400 | 400/400 | 14.183 | 11.014 |
+| New placements, seed 40214 | 400/400 | 400/400 | 14.109 | 11.047 |
+
+The first two groups informed tuning. Their median onset among returns fell from 500 to 300 ms, while rate clipping increased from 997 to 6,044 of 100,000 HOLD samples. At twice the fitted disturbance on the new placements, M2R met the criterion in 202 of 400 intervals. The [amplitude analysis](docs/reports/refinement.md) includes losses and gains. All data are synthetic.
+
+Download the [offline replay](results/simulation/refinement/replay.html) and open the HTML file locally. Select either historical case, step between 3.60 and 3.70 s, or inspect the [changed intervals](results/simulation/refinement/changed_returns.csv). The [previous reports](docs/reports/archive/7017d21/) and all 22 historical exports remain available.
+
+With the published datasets present, use these commands to reproduce the comparison without replacing them.
+
+```sh
+python3 software/run.py --test-only
+python3 software/refine.py --check
+python3 software/check_refinement.py
+node --test software/tests/*.test.js
+```
+
+## Original three-controller comparison
 
 The offline study compares three controllers across 20 matched combinations of contact stiffness and gap, each with and without two prescribed gap changes. Under disturbance, bounded feedback reduced mean absolute error relative to contact stop in all 20 scenes. The comparison uses an ADC target of 400 counts and a 10 s common hold interval.
 
@@ -18,7 +41,7 @@ The offline study compares three controllers across 20 matched combinations of c
 
 M2 spent less time below 300 counts than M1 and reached a lower transient minimum. Only M2 regulates the target. The data are synthetic, and the model cannot measure unsupported retention or calibrated fingertip force.
 
-Download the replay HTML and open it locally to inspect individual fingers, gap changes, contact times and controller commands. Rebuild and audit the data from the repository root with Python 3.9+ and a C++11 compiler.
+The [three-mode replay](results/simulation/comparison/replay.html) and [paired grid results](results/simulation/comparison/paired.csv) preserve the original comparison. Rebuild and audit the data from the repository root with Python 3.9+ and a C++11 compiler.
 
 ```sh
 python3 software/run.py

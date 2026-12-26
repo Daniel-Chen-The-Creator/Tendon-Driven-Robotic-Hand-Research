@@ -75,12 +75,13 @@ def _check_telemetry(traces, cycle, condition):
         rotation.advance(rotate)
 
 
-def reference_update(q4, adc, previous, anchor, counts_per_step=COUNTS_PER_STEP):
-    """Independent integer reference for M2. No state comes from the adapter."""
-    q4 = (3 * q4 + 16 * adc + 2) // 4
+def reference_update(q4, adc, previous, anchor, counts_per_step=COUNTS_PER_STEP,
+                     *, smoothing=4, control_band=DEADBAND):
+    """EWMA with alpha = 1/smoothing. The scoring band is independent of control."""
+    q4 = ((smoothing - 1) * q4 + 16 * adc + smoothing // 2) // smoothing
     filtered = (q4 + 8) // 16
     error = TARGET - filtered
-    magnitude = math.ceil(max(0, abs(error) - DEADBAND) / counts_per_step)
+    magnitude = math.ceil(max(0, abs(error) - control_band) / counts_per_step)
     proposed = previous + min(RATE, magnitude) * (1 if error > 0 else -1)
     command = min(600, anchor + TRIM, max(20, anchor - TRIM, proposed))
     return q4, command, (filtered, error, int(magnitude > RATE), int(proposed != command))

@@ -255,12 +255,82 @@ static void m2_faults_bypass_filter() {
     CHECK(missing.tick(299).fault == Fault::NoContact && missing.last == 600);
 }
 
+static void revised_response_and_deadband() {
+    for (int sign : {-1, 1}) {
+        Rig edge(Mode::M2R), old(Mode::M2);
+        const int anchor = confirm_m2(edge);
+        confirm_m2(old);
+        CHECK(edge.tick(400 + sign * 20).command == anchor);
+        CHECK(edge.controller.feedback().filtered_adc == 400 + sign * 10);
+        CHECK(edge.tick(400 + sign * 12).command == anchor - sign);
+        CHECK(edge.controller.feedback().error == -sign * 11);
+        CHECK(old.tick(400 + sign * 20).command == anchor);
+        CHECK(old.controller.feedback().filtered_adc == 400 + sign * 5);
+    }
+}
+
+static void revised_rate_boundaries() {
+    for (int sign : {-1, 1}) {
+        for (int magnitude : {10, 11, 22, 23, 34, 35, 46, 47, 100}) {
+            Rig r(Mode::M2R);
+            const int anchor = confirm_m2(r);
+            CHECK(r.tick(799, Command::None, 19).command == anchor);
+            const Sample s = r.tick(400 + sign * magnitude * 2, Command::None, 1);
+            const int step = magnitude <= 10 ? 0 : magnitude <= 22 ? 1 : magnitude <= 34 ? 2 : 3;
+            CHECK(s.command == anchor - sign * step && s.state == State::Hold);
+            CHECK(r.controller.feedback().rate_limited == (magnitude > 46));
+            CHECK(!r.controller.feedback().saturated);
+        }
+    }
+}
+
+static void revised_bounds_release_and_faults() {
+    for (int n : {0, 12, 58}) {
+        Rig r(Mode::M2R);
+        const int anchor = confirm_m2(r, n);
+        for (int adc : {0, 799, 0}) {
+            for (int i = 0; i < 100; ++i) {
+                const int before = r.last;
+                CHECK(r.tick(adc).state == State::Hold);
+                CHECK(r.last >= 20 && r.last <= 600 && std::abs(r.last - before) <= 3);
+                CHECK(std::abs(r.last - anchor) <= 70);
+            }
+            CHECK(r.controller.feedback().saturated);
+        }
+        const int last = r.last;
+        CHECK(r.tick(800, Command::None, 1).fault == Fault::Overload && r.last == last);
+        CHECK(r.controller.feedback().filtered_adc == -1);
+        CHECK(r.tick(0, Command::Reset, 19).state == State::Release);
+        while (r.last) CHECK(r.tick().fault == Fault::None);
+        confirm_m2(r, 3, 400);
+        CHECK(r.tick(400, Command::None, 101).fault == Fault::Timeout);
+    }
+    Rig stop(Mode::M2R);
+    confirm_m2(stop);
+    CHECK(stop.tick(400, Command::Stop, 1).fault == Fault::Stop);
+    Rig missing(Mode::M2R);
+    missing.tick(299, Command::Close);
+    for (int i = 1; i < 62; ++i) CHECK(missing.tick(299).fault == Fault::None);
+    CHECK(missing.tick(299).fault == Fault::NoContact);
+}
+
+static void revised_bounded_jitter() {
+    Rig r(Mode::M2R);
+    const int anchor = confirm_m2(r);
+    for (int t = 0; t < 500; ++t) {
+        CHECK(r.tick(398 + (7 * t) % 5).command == anchor);
+        CHECK(std::abs(r.controller.feedback().error) <= 2);
+    }
+}
+
 int main() {
     void (*tests[])() = {fixed_closure, persistent_contact, missing_contact,
                          sensor_limits, stop_and_recover, clock_wrap_and_watchdog,
                          stop_between_ticks, timeout_recovery, repeat_cycles,
                          m2_deadband_and_direction, m2_filter_and_rate, m2_clamps_and_reversal,
-                         m2_release_and_rearm, m2_faults_bypass_filter};
+                         m2_release_and_rearm, m2_faults_bypass_filter,
+                         revised_response_and_deadband, revised_rate_boundaries,
+                         revised_bounds_release_and_faults, revised_bounded_jitter};
     for (auto test : tests) test();
     std::printf("%zu controller tests passed\n", sizeof(tests) / sizeof(tests[0]));
 }

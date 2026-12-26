@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Offline matched simulation of contact feedback on a five-finger tendon-driven hand.">
+<title>Contact recovery | Tendon-driven hand</title>
+<style>
+:root{color-scheme:light;--ink:#11151a;--muted:#52606e;--blue:#116cae;--pale:#e7f4ff;--line:#dce3e9;
+  --paper:#fff;--bg:#f6f8fa;--soft:#eff3f6;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+header,footer{background:white}
+header{border-bottom:1px solid var(--line)}
+main,.wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+nav,.row,.controls,.actions,.legend,.tabs,.mode,.mark{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav,.row{justify-content:space-between}
+nav{min-height:56px;font-size:13px;letter-spacing:.01em;font-weight:600}
+.mark svg{width:23px;height:26px}
+small,.sub,.eyebrow,dt,.column{color:var(--muted);font-size:13px;font-weight:400}
+.eyebrow{letter-spacing:.095em;font-weight:600;text-transform:uppercase;font-size:11px}
+h1,h2,p,dl,dd{margin:0}
+h1{font-size:clamp(31px,4vw,42px);font-weight:620;line-height:1.1;letter-spacing:-.045em}
+h2,summary{font-size:18px;font-weight:600;letter-spacing:-.022em}
+.title{margin:28px 0 20px;gap:16px}
+.title p{margin-top:6px}
+button,select,input{font:inherit;color:inherit;cursor:pointer;accent-color:var(--blue)}
+button,select{font-size:13px;font-weight:500;line-height:1.3;min-height:35px;padding:7px 12px;
+  background:white;border:1px solid var(--line);border-radius:9px;max-width:100%}
+button:hover,select:hover{border-color:#94adbf;background-color:#f5faff}
+:focus-visible{outline:3px solid #559ee3;outline-offset:2px}
+button[aria-pressed=true]{background:var(--pale);color:#084e81;border-color:#adceed}
+button:disabled{cursor:default;color:var(--muted)}
+[hidden]{display:none !important}
+.controls{align-items:flex-end;margin-bottom:16px;display:grid;grid-template-columns:1.5fr 1.15fr .85fr 1.1fr}
+.controls select{width:100%;display:block;margin-top:4px;font-size:14px;min-height:39px}
+.controls label,.caption{font-size:12px;color:var(--muted);font-weight:500;min-width:0}
+select{-webkit-appearance:none;appearance:none;color:var(--ink);padding-right:30px;
+  background-image:linear-gradient(45deg,transparent 49%,#627385 51%),linear-gradient(135deg,#627385 49%,transparent 51%);
+  background-position:calc(100% - 15px) 51%,calc(100% - 10px) 51%;background-size:5px 5px;background-repeat:no-repeat}
+select:hover{background-color:#f5faff}
+section,details{background:var(--paper);border:1px solid var(--line);border-radius:18px;margin:14px 0;padding:21px 24px}
+.figure{padding-bottom:16px}
+.legend{gap:22px}
+.mode{gap:7px;font-size:14px;font-weight:550}
+.mode output{font-size:25px;min-width:39px;line-height:1.25;letter-spacing:-.04em}
+.mode::before{content:"";height:3px;width:21px;background:currentColor;border-radius:2px}
+.revised{color:var(--blue)}
+.target::before{height:13px;width:19px;background:var(--pale);border-radius:3px;border:1px solid #bbdef7}
+.target,.mode.probe{font-size:12px;color:var(--muted)}
+.mode.probe::before{background:none;border-top:2px dashed #5b6b7a}
+#chart{display:block;width:100%;height:clamp(212px,26vh,288px);touch-action:none;user-select:none;cursor:crosshair;margin-top:9px}
+#chart text{font-family:inherit;font-size:12px;fill:#52606e}
+#chart .label{font-weight:550;fill:#11151a}
+#chart .blue{fill:var(--blue)}
+#time{font-weight:600;font-size:17px;min-width:67px;text-align:right;letter-spacing:-.02em}
+#play{min-width:76px;background:#101419;color:white;border-color:#101419}
+#play:hover{background:#333f4e}
+.transport{display:flex;align-items:center;gap:10px;padding:7px 0}
+.transport .actions{flex-shrink:0;flex-wrap:nowrap}
+#scrub{flex:1;min-width:60px;margin:0;height:28px}
+.actions{gap:6px}
+#previous,#next{font-size:17px;line-height:1;padding:5px 10px}
+.events{margin:7px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.events button,.jump{font-size:12.5px;padding:5px 9px;min-height:30px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin:18px 0}
+dt{font-size:12px}
+dd{font-size:24px;line-height:1.4;letter-spacing:-.04em;font-weight:550}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-size:13.5px}
+td,th{padding:10px 9px;border-bottom:1px solid #e9eef2}
+th{font-weight:500;color:var(--muted);font-size:12px}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+tbody tr:last-child td{border-bottom:0}
+td:first-child{font-weight:550}
+.scroll{overflow-x:auto;margin-top:10px}
+.tint{background:#edf7ff}
+#analysis{margin:14px 0 0;border-left:3px solid #a9d8fa;padding:2px 0 2px 13px;line-height:1.56;font-size:14px;max-width:90ch}
+#probeLabel{display:flex;align-items:center;font-size:13px;gap:5px;cursor:pointer}
+#probeLabel input{width:16px;height:16px}
+.note{max-width:95ch;font-size:13px;color:var(--muted);margin-top:11px}
+#readings{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:16px}
+#readings button{padding:12px 15px;text-align:left}
+#readings b{display:block;font-size:21px;font-weight:550;letter-spacing:-.035em;margin:5px 0}
+#readings span{display:block;line-height:1.5;font-size:12px}
+#readings span:first-child{font-size:14px}
+summary{cursor:pointer}
+details{padding:17px 24px}
+details[open] summary{margin-bottom:12px}
+footer{margin-top:30px;border-top:1px solid var(--line);padding:18px 0 26px}
+footer p{font-size:12.5px;line-height:1.65;color:var(--muted)}
+a{color:#075887;text-underline-offset:3px}
+@media(max-width:780px){
+  .controls{grid-template-columns:1fr 1fr}
+  .row,.title{gap:11px}
+  .legend{gap:14px}
+  .wrap,main{padding:0 14px}
+  section,details{padding:16px}
+  .title{margin-top:20px}
+  #readings{grid-template-columns:repeat(3,1fr)}
+  .metrics{grid-template-columns:repeat(2,1fr);gap:8px}
+  dd{font-size:21px}
+  .transport{flex-wrap:wrap;gap:6px}
+  #scrub{flex-basis:100%;order:-1}
+  #time{margin-left:auto}
+  nav{gap:4px;min-height:50px}
+  .mark{font-size:12px;gap:6px}
+  .eyebrow{font-size:10px}
+  table{font-size:13px}
+  .live thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .live,.live tbody{display:block}
+  .live tr{display:grid;grid-template-columns:repeat(3,1fr);text-align:left;gap:9px 5px;padding:12px 0;border-top:1px solid var(--line)}
+  .live td{padding:0;border:0;font-size:15px}
+  .live td:first-child{grid-column:1/-1;font-size:14px}
+  .live td[data-field]::before{content:attr(data-field);display:block;font-size:11.5px;color:var(--muted);line-height:1.6}
+  .tabs{gap:6px}
+  .tabs select{font-size:12px;padding:5px 27px 5px 7px}
+}
+@media(max-width:480px){
+  #readings{grid-template-columns:repeat(2,1fr)}
+  .controls select{font-size:13px;padding:7px 23px 7px 7px}
+  .controls{grid-template-columns:1.1fr 1fr}
+  #speed{padding:5px 22px 5px 5px}
+  .figure{padding:13px 10px}
+  .target{flex-basis:100%}
+  .legend{gap:7px 16px}
+  .mode output{font-size:22px}
+  #chart text{font-size:11px}
+  .actions{gap:4px}
+  .events button{padding:5px 6px}
+  .title button{font-size:12px;padding:7px 8px}
+  nav .eyebrow{letter-spacing:.02em}
+}
+@media(max-width:459px){
+  .controls{grid-template-columns:1fr 1fr}
+  .controls label:first-child,.controls label:last-child{grid-column:1/-1}
+}
+@media(max-width:389px){
+  #play{min-width:54px;padding:6px}
+  #time{font-size:15px;min-width:56px}
+  .tabs select{max-width:48%}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Study">
+<div class="mark"><svg viewBox="0 0 25 26" aria-hidden="true"><path d="M2 13l5 9q1 2 5 2h5q5 0 5-6V8M7 15V5m5 8V2m5 12V4" fill="none" stroke="#13191f" stroke-width="2.6" stroke-linecap="round"/></svg>Tendon-driven hand</div>
+<span class="eyebrow">Synthetic data &nbsp; / &nbsp; 50 Hz</span></nav></header>
+<main>
+<div class="row title">
+<div><h1>Contact recovery</h1><p class="sub">Matched controller trials · 220 scenarios · 600 cycles</p></div>
+<div class="actions" aria-label="Historical misses"><button id="ringCase">SIM-058 · Ring</button><button id="middleCase">SIM-070 · Middle</button></div>
+</div>
+<div class="controls">
+<label>Study and disturbance<select id="study"></select></label>
+<label>Placement and trial<select id="pair"></select></label>
+<label>Finger<select id="digit"></select></label>
+<label>Compare M2R with<select id="reference"></select></label>
+</div>
+<section class="figure" id="figure" aria-label="Synchronized replay">
+<div class="row">
+<div class="legend">
+<span class="mode"><span id="refName">M2</span><output id="refValue"></output></span>
+<span class="mode revised">M2R <output id="newValue"></output></span>
+<span class="mode target" id="band">388–412 ADC</span>
+<span class="mode probe" id="probeValue" hidden></span>
+</div>
+<div class="tabs">
+<select id="signal" aria-label="Signal">
+<option value="0">Raw ADC</option><option value="1">Filtered ADC</option><option value="2">Closure (‰)</option>
+<option value="3">PWM change (ticks)</option><option value="4">Shaft angle (°)</option>
+</select>
+<select id="view" aria-label="Time range">
+<option value="detail">Detail · 0.5 s</option><option value="interval">One interval</option>
+<option value="hold">HOLD · 10 s</option><option value="full">Full cycle · 13 s</option>
+</select>
+</div></div>
+<svg id="chart" role="img" aria-label="Controller time series"></svg>
+<div class="transport">
+<div class="actions">
+<button id="play" aria-keyshortcuts="Space">Play</button>
+<button id="previous" aria-label="Previous 20 milliseconds" aria-keyshortcuts="ArrowLeft">‹</button>
+<button id="next" aria-label="Next 20 milliseconds" aria-keyshortcuts="ArrowRight">›</button>
+<select id="speed" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="1">1×</option><option value="2">2×</option></select>
+</div>
+<input id="scrub" aria-label="Cycle time" type="range" min="0" max="649" step="1" value="184">
+<output id="time" for="scrub"></output>
+</div>
+<div class="row events">
+<div class="actions" id="events"></div>
+<span class="sub" id="gap"></span>
+</div>
+</section>
+<section aria-labelledby="window">
+<div class="row"><h2 id="window">Interval</h2>
+<label id="probeLabel" hidden><input type="checkbox" id="probe">Show single-step diagnostic</label></div>
+<div class="scroll"><table class="live" aria-label="Current values and interval scores">
+<thead><tr><th>Trial</th><th>Raw</th><th>Filtered</th><th>Closure ‰</th><th>ΔPWM</th><th>Run now</th><th>Longest</th><th>Onset</th><th>Confirmed</th><th>Limit</th></tr></thead>
+<tbody id="interval"></tbody></table></div>
+<p id="analysis"></p>
+<p class="note" id="criterion"></p>
+<div class="actions" id="markers"></div>
+</section>
+<section>
+<div class="row"><h2>Five-finger response</h2><span id="axes" class="sub"></span></div>
+<div id="readings"></div>
+<p id="geometry" class="note"></p>
+</section>
+<section>
+<div class="row"><h2 id="aggregate">Study results</h2><span class="sub">20 placements · 100 finger cycles per mode</span></div>
+<dl class="metrics" id="metrics"></dl>
+<div class="scroll"><table aria-label="Group outcomes">
+<thead><tr><th>Mode</th><th>MAE (ADC)</th><th>In band</th><th>Returns</th><th>Median onset</th><th>Variation ‰</th><th>Rate clips</th><th>Travel clips</th></tr></thead>
+<tbody id="summary"></tbody></table></div>
+<p class="note" id="groupNote"></p>
+</section>
+<details id="differences">
+<summary>Intervals with different outcomes</summary>
+<p class="sub">Each row compares M2R with the original M2. A gain means only M2R returned. A loss means only M2 returned. Select an interval to inspect both traces.</p>
+<div class="scroll"><table aria-label="Changes in return status">
+<thead><tr><th>Placement</th><th>Study</th><th>Finger</th><th>Edge</th><th>M2 run</th><th>M2R run</th><th>M2R clips¹</th><th>Outcome</th></tr></thead>
+<tbody id="changes"></tbody></table></div>
+<p class="note">¹ Number of travel-limited samples during the selected interval. Run lengths are in samples.</p>
+</details>
+<details><summary>Disturbance amplitude and recovery</summary>
+<p class="sub">The same 20 new placements appear at every amplitude. Seed 40214 was excluded from tuning. Select a scale to load its trials.</p>
+<div class="scroll"><table aria-label="New placements">
+<thead><tr><th>Scale</th><th>M2 returns</th><th>M2R returns</th><th>Gained</th><th>Lost</th><th>M2 MAE</th><th>M2R MAE</th><th>M2R travel clips</th></tr></thead>
+<tbody id="stress"></tbody></table></div></details>
+<details><summary>Controller selection</summary>
+<p class="sub">The Python reference screened 30 settings on the 40 original disturbed placements. The selected row minimizes mean absolute error among settings with all 800 returns, no travel clipping, no tail excursions or motion, and mean variation at most that of M2.</p>
+<div class="scroll"><table aria-label="Development sweep">
+<thead><tr><th>Setting</th><th>Weight</th><th>Half-width</th><th>Divisor</th><th>MAE</th><th>Returns</th><th>Variation ‰</th><th>Rate clips</th><th>Tails outside</th></tr></thead>
+<tbody id="tuning"></tbody></table></div></details>
+<details><summary>Measurement and playback</summary>
+<p class="note">Each 13 s cycle contains 650 samples, ending at 12.98 s. The target is 400 ADC counts. The interval score uses ten consecutive raw readings in 388–412 before the next edge or release. Onset is the first reading of that run. Confirmation is the tenth, 180 ms later. Times in the table are relative to the interval start. Zero denotes immediate onset. An em dash indicates an unavailable value.</p>
+<p class="note">M0 holds 600‰. M1 stops at confirmed contact. M2 and M2R adjust closure with a filtered signal. Both limit the change to 3‰ per sample and travel to ±70‰ around contact within 20–600‰. A positive gap change reduces compression. ΔPWM is relative to virtual open.</p>
+<p class="note">Drag the chart or the time slider. Space toggles playback and the arrow keys step by 20 ms when no control has focus. The chart follows time across intervals. The single-step diagnostic appears only for the two historical misses and is excluded from every group score.</p>
+</details>
+</main>
+<footer><div class="wrap"><p>Simulation only. These signals cannot establish measured force, object retention or hardware performance.</p>
+<p>Reference 7017d21 · M2 and M2R · All data and controls work offline.</p></div></footer>
+<script id="dataset" type="application/json">__PAYLOAD__</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const data = JSON.parse($('dataset').textContent);
+const {meta,panels,repeat} = data;
+const {target,band,consecutive,hold_ms,release_ms,tick_ms,edges_ms,frames} = meta.scoring;
+const names = ['thumb','index','middle','ring','pinky'];
+const states = ['Open','Approach','Contact','Hold','Release','Fault'];
+const labels = ['Raw ADC','Filtered ADC','Closure (‰)','PWM change (ticks)','Shaft angle (°)'];
+const studies = {'reconstructed-disturbed':'Reconstructed · disturbed','reconstructed-steady':'Reconstructed · steady',
+                 'grid-disturbed':'Grid · disturbed','grid-steady':'Grid · steady'};
+const challenge = Object.keys(meta.groups).filter(k=>k.startsWith('challenge-')).sort();
+for (const key of challenge) studies[key]='New placements · '+key.split('-')[1]+'×';
+const modeName = {M2:'M2 · Original',M1:'M1 · Contact stop',M0:'M0 · Fixed'};
+const links = new Map(panels.map(p=>[p.spec.pair_id,p]));
+const focus = {'SIM-058':'ring','SIM-070':'middle'};
+const low = target-band, high = target+band;
+const inBand = n => n>=low && n<=high;
+const seconds = ms => (ms/1000).toFixed(2)+' s';
+const timeLabel = n => n===null?'Miss':n+' ms';
+const title = name => name[0].toUpperCase()+name.slice(1);
+const clamp = n => Math.max(0,Math.min(frames-1,Math.round(n)));
+const fmt = n => n==null?'—':String(n);
+const signed = n => (n>0?'+':'')+Number(n.toFixed(6));
+const asRow = (values,css='') => '<tr class="'+css+'">'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+const select = (id,items,value) => {
+  $(id).innerHTML=items.map(([v,label])=>'<option value="'+v+'">'+label+'</option>').join('');
+  $(id).value=String(value);
+};
+const line = (p,i) => p==null||p[i]==null?'—':i===4?p[i].toFixed(2):String(p[i]);
+const active = (id,flag) => $(id).setAttribute('aria-pressed',String(flag));
+function unpack(seq){
+  const out=[];
+  for(const v of seq){
+    if(Number.isInteger(v)){
+      if(out.length<repeat || v<1 || out.length+v>frames)throw Error('Invalid run length');
+      for(let i=0;i<v;i++)out.push(out[out.length-repeat]);
+    }else{
+      if(!Array.isArray(v)||v.length!==7)throw Error('Invalid frame');
+      out.push(v);
+    }
+  }
+  if(out.length!==frames)throw Error('Incomplete cycle');
+  return out;
+}
+function score(trace,start,stop){
+  let n=0,longest=0,onset=null,clipped=0;
+  const streak=[];
+  for(let i=start;i<stop;i++){
+    const p=trace[i];
+    n=inBand(p[0])?n+1:0;
+    if(n===consecutive&&onset===null)onset=(i-start-consecutive+1)*tick_ms;
+    if(p[6]&2)clipped++;
+    longest=Math.max(longest,n);
+    streak.push(n);
+  }
+  return {streak,longest,onset,clipped,confirmed:onset===null?null:onset+tick_ms*(consecutive-1)};
+}
+let panel,traces,reference,digit,at=184,span,probe,stats,chart,segment,playing=false,animation=0;
+let previousTime=0,elapsed=0,pointer=null;
+function boundaries(){
+  return [0,hold_ms,...(panel.spec.condition==='disturbed'?edges_ms:[]),release_ms,frames*tick_ms].map(v=>v/tick_ms);
+}
+function interval(){
+  const bounds=boundaries(),i=bounds.findIndex(x=>x>at);
+  const start=bounds[i-1],stop=bounds[i];
+  return {start,stop,scored:panel.spec.condition==='disturbed'&&edges_ms.includes(start*tick_ms)};
+}
+function isDiagnosis(){
+  return reference==='M2'&&focus[panel.spec.pair_id]===names[digit];
+}
+function getProbe(){
+  if(!isDiagnosis())return null;
+  const out=Array(frames).fill(null);
+  for(const r of data.probes){
+    if(r.pair_id===panel.spec.pair_id)
+      out[r.t_ms/tick_ms]=[r.raw_adc,r.filtered_adc,r.command_permille,r.pwm_ticks,null,3,0];
+  }
+  return out;
+}
+function loadTrial(key,person='index',ref='M2',ms=3680,view='detail'){
+  pause();
+  panel=links.get(key);
+  if(!panel)throw Error('Unknown study');
+  traces=Object.fromEntries(Object.entries(panel.modes).map(([m,rows])=>[m,rows.map(unpack)]));
+  reference=ref!=='M2R'&&traces[ref]?ref:'M2';
+  digit=names.indexOf(person);
+  if(digit<0)digit=1;
+  const options=panels.filter(p=>p.group===panel.group)
+    .sort((a,b)=>a.spec.placement.localeCompare(b.spec.placement))
+    .map(({spec:s})=>[s.pair_id,s.placement+(s.cohort==='reconstructed'?' · '+s.pair_id:'')]);
+  $('study').value=panel.group;
+  select('pair',options,panel.spec.pair_id);
+  select('reference',Object.keys(modeName).filter(m=>traces[m]).map(m=>[m,modeName[m]]),reference);
+  $('digit').value=names[digit];
+  $('view').value=view;
+  if(reference!=='M2'&&$('signal').value==='1')$('signal').value='0';
+  $('refName').textContent=reference;
+  $('probe').checked=false;
+  probe=getProbe();
+  $('probeLabel').hidden=!probe;
+  active('ringCase',isDiagnosis()&&key==='SIM-058');
+  active('middleCase',isDiagnosis()&&key==='SIM-070');
+  buildButtons();
+  aggregate();
+  seek(ms/tick_ms,true);
+}
+function group(key){
+  const choices=panels.filter(p=>p.group===key);
+  const match=choices.find(p=>p.spec.placement===panel.spec.placement)||choices[0];
+  loadTrial(match.spec.pair_id,names[digit],reference,match.spec.condition==='steady'?2200:3200,
+            match.spec.condition==='steady'?'hold':'interval');
+}
+function choice(key,name,edge){
+  $('signal').value='0';
+  if(focus[key]===name)loadTrial(key,name,'M2',3680,'detail');
+  else loadTrial(key,name,'M2',edge+620,'interval');
+  $('figure').scrollIntoView({block:'nearest'});
+}
+function button(label,action,desc){
+  const el=document.createElement('button');
+  el.textContent=label;
+  if(desc)el.setAttribute('aria-label',desc);
+  el.onclick=action;
+  return el;
+}
+function buildButtons(){
+  const buttons=[button('Start',()=>jump(0,'full'))];
+  buttons.push(button('HOLD',()=>jump(hold_ms,'hold')));
+  if(panel.spec.condition==='disturbed')for(const ms of edges_ms){
+    buttons.push(button(seconds(ms),()=>jump(ms,'interval'),'Inspect step at '+seconds(ms)));
+  }
+  buttons.push(button('Release',()=>jump(release_ms,'interval')));
+  $('events').replaceChildren(...buttons);
+  const items=names.map((d,k)=>{
+    const b=button('',()=>loadTrial(panel.spec.pair_id,d,reference,at*tick_ms,$('view').value));
+    b.setAttribute('aria-pressed',String(digit===k));
+    return b;
+  });
+  $('readings').replaceChildren(...items);
+  const s=panel.spec;
+  $('geometry').textContent='Initial gap '+Number(s['gap_'+names[digit]+'_mm'].toFixed(6))+' mm · Stiffness '+
+    s.stiffness_n_per_mm+' N/mm · Jitter phase '+s.phase+' · '+s.id_M2R;
+  $('markers').replaceChildren(...(probe?
+    [[3600,'3.60 s · Command'],[3680,'3.68 s · Excursion'],[3700,'3.70 s · Confirmation']]
+      .map(([ms,label])=>button(label,()=>jump(ms,'detail'))):[]));
+  $('markers').style.marginTop=probe?'12px':'0';
+}
+function aggregate(){
+  const g=meta.groups[panel.group],a=g[reference],b=g.M2R,c=meta.paired_returns[panel.group];
+  $('aggregate').textContent=studies[panel.group];
+  const pairs=[['M2R mean error',b.mae_adc.toFixed(3)+' ADC'],['M2R in band',b.in_band_pct.toFixed(2)+'%'],
+    ['M2R returns',!c?'—':b.recovered+' / '+b.recovery_opportunities],
+    ['Error change vs '+reference,signed(b.mae_adc-a.mae_adc)+' ADC']];
+  $('metrics').innerHTML=pairs.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('');
+  $('summary').innerHTML=['M0','M1','M2','M2R'].filter(m=>g[m]).map(m=>{
+    const v=g[m];
+    return asRow([m,v.mae_adc.toFixed(3),v.in_band_pct.toFixed(3)+'%',c?v.recovered+'/'+v.recovery_opportunities:'—',
+      v.recovery_median_ms===null?'—':timeLabel(v.recovery_median_ms),v.variation_permille.toFixed(2),
+      v.rate_limited_ticks.toLocaleString('en-US'),v.saturated_ticks.toLocaleString('en-US')],m==='M2R'?'revised':'');
+  }).join('');
+  $('groupNote').textContent=(c?'M2R versus M2 across 400 intervals. Both returned in '+c.both+
+    ', M2R alone in '+c.gained+', M2 alone in '+c.lost+' and neither in '+c.neither+'. ':
+    'There are no gap changes in steady trials. ')+'Each mode contributes 50,000 HOLD readings. Median onset includes returns only.';
+}
+function diagnostics(){
+  const link=(action,label)=>'<button class="jump" data-jump="'+action+'">'+label+'</button>';
+  $('changes').innerHTML=data.changes.map((r,i)=>{
+    const s=links.get(r.pair_id).spec;
+    return asRow([link(i,s.cohort==='challenge'?s.placement:r.pair_id),s.cohort==='challenge'?s.scale.toFixed(2)+'×':'Original',
+      title(r.finger),seconds(r.start_ms),r.m2_longest,r.m2r_longest,r.m2r_saturated_ticks,
+      r.outcome==='gained'?'Gain':'Loss'],r.outcome==='lost'?'tint':'');
+  }).join('');
+  $('stress').innerHTML=challenge.map((key,i)=>{
+    const c=meta.paired_returns[key],{M2:a,M2R:b}=meta.groups[key];
+    return asRow([link(i,key.split('-')[1]+'×'),a.recovered+'/400',b.recovered+'/400',c.gained,c.lost,
+      a.mae_adc.toFixed(3),b.mae_adc.toFixed(3),b.saturated_ticks]);
+  }).join('');
+  $('tuning').innerHTML=data.sweep.map((r,i)=>asRow([r.selected?'M2R':i===0?'M2':r.eligible?'Eligible':'Excluded',
+    '1/'+r.smoothing,'±'+r.control_band,r.divisor,r.mae_adc.toFixed(3),r.recovered+'/800',r.variation_permille.toFixed(3),
+    r.rate_limited_ticks,r.tails_outside],r.selected?'tint':'')).join('');
+  $('changes').onclick=e=>{
+    if(e.target.dataset.jump===undefined)return;
+    const r=data.changes[Number(e.target.dataset.jump)];
+    choice(r.pair_id,r.finger,r.start_ms);
+  };
+  $('stress').onclick=e=>{
+    if(e.target.dataset.jump===undefined)return;
+    group(challenge[Number(e.target.dataset.jump)]);
+    $('figure').scrollIntoView({block:'nearest'});
+  };
+}
+function explain(){
+  const {start,stop,scored}=segment;
+  const ms=start*tick_ms;
+  const kind=scored?'Gap step':ms===0?'Approach':ms===release_ms?'Release':'Steady hold';
+  $('window').textContent=title(names[digit])+' · '+kind+' · '+(ms/1000).toFixed(2)+'–'+seconds(stop*tick_ms);
+  const a=stats[reference],b=stats.M2R;
+  let text;
+  if(probe&&ms===edges_ms[0]){
+    const p=traces.M2[digit],first=p[3600/tick_ms],before=p[3600/tick_ms-1];
+    text='At 3.60 s, M2 recorded '+first[0]+' raw counts while its filter still read '+first[1]+
+      '. One extra increment moved PWM from '+before[3]+' to '+first[3]+' ticks. A reading of 413 at 3.68 s ended the eight-sample run. M2R reached ten at 3.70 s and stayed in band for 84 readings.';
+    if($('probe').checked)text+=' The dashed trace omits only that increment in a separate Python simulation. It then resumes M2 feedback.';
+  }else if(scored){
+    text=(a.onset===null?reference+' missed the criterion. ':reference+' returned after '+a.onset+' ms. ')+
+      (b.onset===null?'M2R missed the criterion. ':'M2R returned after '+b.onset+' ms. ')+
+      (b.clipped?'M2R reached its travel limit on '+b.clipped+' samples in this interval. ':'M2R stayed within its travel limits.');
+  }else{
+    text='Recovery is scored only after a change in the modeled gap. The common HOLD window runs from 1.40 to 11.40 s.';
+  }
+  $('analysis').textContent=text;
+  $('criterion').textContent=scored?'Ten consecutive raw readings in 388–412 ADC. Onset and confirmation are relative to the edge. The longest run covers the complete interval.':'The current readings remain available outside scored intervals.';
+}
+function telemetry(){
+  const t=at*tick_ms,s=panel.spec,k=Number($('signal').value);
+  const show=probe&&$('probe').checked&&probe[at]&&k!==4;
+  const raw=traces[reference][digit][at],rev=traces.M2R[digit][at];
+  $('time').textContent=seconds(t);
+  $('scrub').value=String(at);
+  $('scrub').setAttribute('aria-valuetext',seconds(t));
+  $('refValue').textContent=line(raw,k);
+  $('newValue').textContent=line(rev,k);
+  $('band').textContent=k<2?'388–412 ADC':labels[k];
+  $('band').hidden=k>=2;
+  $('probeValue').hidden=!show;
+  if(show)$('probeValue').textContent='Diagnostic '+line(probe[at],k);
+  const delta=s['delta_'+segment.start*tick_ms+'_mm']||0;
+  $('gap').textContent='Gap change '+signed(delta)+' mm';
+  $('axes').textContent=reference+' / M2R · Raw ADC · Thumb rotation '+data.rotation[at].toFixed(2)+'°';
+  const rows=[reference,'M2R'];
+  if(probe&&$('probe').checked&&probe[at])rows.push('Probe');
+  $('interval').innerHTML=rows.map(m=>{
+    const diagnostic=m==='Probe',p=diagnostic?probe[at]:traces[m][digit][at],v=stats[m];
+    const limit=diagnostic?'—':['None','Rate','Travel','Both'][p[6]];
+    const scoreCells=segment.scored?[v.streak[at-segment.start],v.longest,timeLabel(v.onset),timeLabel(v.confirmed)]:['—','—','—','—'];
+    const fields=['Raw','Filtered','Closure ‰','ΔPWM','Run now','Longest','Onset','Confirmed','Limit'];
+    const cells=[p[0],fmt(p[1]),p[2],p[3],...scoreCells,limit];
+    return '<tr class="'+(m==='M2R'?'revised':'')+'"><td>'+(diagnostic?'Diagnostic':m+' · '+s['id_'+m])+
+      '</td>'+cells.map((value,i)=>'<td data-field="'+fields[i]+'">'+value+'</td>').join('')+'</tr>';
+  }).join('');
+  for(let i=0;i<names.length;i++){
+    const a=traces[reference][i][at],b=traces.M2R[i][at];
+    $('readings').children[i].innerHTML='<span>'+title(names[i])+'</span><b>'+a[0]+' / <em style="font-style:normal;color:var(--blue)">'+b[0]+
+      '</em></b><span>'+a[2]+' / '+b[2]+' ‰</span><span>'+states[a[5]]+' / '+states[b[5]]+'</span>';
+  }
+  $('chart').setAttribute('aria-label',title(names[digit])+', '+labels[k]+' at '+seconds(t)+'. '+
+    reference+' '+line(raw,k)+', M2R '+line(rev,k));
+}
+function range(){
+  const mode=$('view').value;
+  if(mode==='detail'){
+    const first=Math.min(frames-26,Math.max(0,at-9));
+    return [first,first+25];
+  }
+  if(mode==='interval')return [segment.start,segment.stop-1];
+  if(mode==='hold'&&at>=hold_ms/tick_ms&&at<release_ms/tick_ms)return [hold_ms/tick_ms,release_ms/tick_ms-1];
+  if(mode==='hold')$('view').value='full';
+  return [0,frames-1];
+}
+function draw(){
+  const svg=$('chart'),w=Math.max(235,svg.clientWidth||800),h=svg.clientHeight||246;
+  const l=38,r=w-19,top=18,bottom=h-29;
+  const [a,b]=span,k=Number($('signal').value);
+  const lines=[[traces[reference][digit],'#1d252d'],[traces.M2R[digit],'#1479be']];
+  if(probe&&$('probe').checked&&k!==4)lines.push([probe,'#536374']);
+  const all=k<2?[low,high]:[];
+  for(const [trace] of lines)for(let i=a;i<=b;i++)if(trace[i]?.[k]!=null)all.push(trace[i][k]);
+  const min=Math.min(...all),max=Math.max(...all);
+  const pad=Math.max(k===4?0.1:2,(max-min)*0.12);
+  const minY=min-pad,maxY=max+pad;
+  const x=i=>l+(r-l)*(i-a)/(b-a),y=v=>top+(bottom-top)*(maxY-v)/(maxY-minY);
+  const rule=(x0,y0,x1,y1,color,dash='')=>'<line x1="'+x0+'" x2="'+x1+'" y1="'+y0+'" y2="'+y1+
+    '" stroke="'+color+'" stroke-width="1" stroke-dasharray="'+(dash||'none')+'"/>';
+  const text=(px,py,value,align='middle',css='')=>'<text class="'+css+'" x="'+px+'" y="'+py+
+    '" text-anchor="'+align+'">'+value+'</text>';
+  let html='';
+  if(k<2)html+='<rect x="'+l+'" y="'+y(high)+'" width="'+(r-l)+'" height="'+(y(low)-y(high))+'" fill="#e7f4ff"/>';
+  const marks=Math.max(2,Math.min(8,Math.floor((r-l)/95)));
+  for(let j=0;j<=marks;j++){
+    const i=Math.round(a+(b-a)*j/marks);
+    html+=text(x(i),h-7,(i*tick_ms/1000).toFixed(2)+(j===marks?' s':''),j===marks?'end':j===0?'start':'middle');
+  }
+  html+=rule(l,bottom,r,bottom,'#cad4dd');
+  const step0=(maxY-minY)/5,base=Math.pow(10,Math.floor(Math.log10(step0)));
+  const step=(k===4?0:1)>step0?1:[1,2,2.5,5,10].find(n=>n*base>=step0)*base;
+  const ticks=k<2&&y(low)-y(high)>46?[low,target,high]:[];
+  for(let u=Math.ceil(minY/step)*step;u<=maxY;u+=step){
+    if(!ticks.some(t=>Math.abs(y(t)-y(u))<23))ticks.push(u);
+  }
+  for(const v of ticks){
+    html+=rule(l,y(v),r,y(v),v===target&&k<2?'#8ebbdc':'#dfe6ec',v===target&&k<2?'4 4':'');
+    html+=text(l-7,y(v)+4,Number(v.toFixed(2)),'end');
+  }
+  for(const i of boundaries()){
+    if(i<=a||i>=b)continue;
+    html+=rule(x(i),top,x(i),bottom,'#92a2b1','3 4');
+    if(w>610&&x(i)<r-50)html+=text(x(i)+4,12,seconds(i*tick_ms),'start');
+  }
+  for(let j=0;j<lines.length;j++){
+    const [trace,color]=lines[j];
+    let path='',points='',started=false;
+    for(let i=a;i<=b;i++){
+      const v=trace[i]?.[k];
+      if(v==null){started=false;continue;}
+      const px=x(i).toFixed(2),py=y(v).toFixed(2);
+      path+=(started?'L':'M')+px+' '+py;
+      started=true;
+      if(b-a<=40&&j<2)points+='<circle cx="'+px+'" cy="'+py+'" r="2.5" fill="'+color+'"/>';
+    }
+    html+='<path fill="none" stroke="'+color+'" stroke-width="'+(j===2?1.8:2.1)+
+      '" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="'+(j===2?'4 5':'none')+'" d="'+path+'"/>'+points;
+  }
+  if(probe&&k===0&&a<=184&&184<=b&&b-a<=40){
+    const px=x(184),py=y(413);
+    html+=text(px+(px>r-38?-20:20),Math.max(11,py-11),'413','middle','label');
+  }
+  if(k===1&&!all.slice(2).length)html+=text((r+l)/2,top+6,'Filter inactive');
+  else if(k===1&&reference!=='M2')html+=text(l+4,12,reference+' has no filter','start');
+  svg.setAttribute('viewBox','0 0 '+w+' '+h);
+  svg.innerHTML=html+'<g id="cursor"></g>';
+  chart={x,y,a,b,l,r,lines,k,top,bottom};
+}
+function cursor(){
+  const {x,y,top,bottom,k,lines}=chart,px=x(at);
+  let html='<line x1="'+px+'" x2="'+px+'" y1="'+top+'" y2="'+bottom+'" stroke="#4c5b68" stroke-width="1.2"/>';
+  for(const [trace,color] of lines){
+    const n=trace[at]?.[k];
+    if(n!=null)html+='<circle cx="'+px+'" cy="'+y(n)+'" r="4.7" stroke="white" stroke-width="2" fill="'+color+'"/>';
+  }
+  $('cursor').innerHTML=html;
+}
+function seek(index,force=false){
+  at=clamp(index);
+  const next=interval(),moved=!segment||segment.start!==next.start;
+  if(force||moved){
+    segment=next;
+    stats={};
+    for(const m of [reference,'M2R'])stats[m]=score(traces[m][digit],segment.start,segment.stop);
+    if(probe&&segment.start*tick_ms===edges_ms[0])stats.Probe=score(probe,segment.start,segment.stop);
+    explain();
+  }
+  if(force||!span||at<span[0]||at>span[1]||(moved&&$('view').value==='interval')){
+    span=range();
+    draw();
+  }
+  telemetry();
+  cursor();
+}
+function jump(ms,mode){
+  pause();
+  if(mode)$('view').value=mode;
+  seek(ms/tick_ms,Boolean(mode));
+}
+function pause(){
+  if(playing)cancelAnimationFrame(animation);
+  playing=false;
+  $('play').textContent='Play';
+}
+function advance(now){
+  if(!playing)return;
+  elapsed+=(now-previousTime)*Number($('speed').value);
+  previousTime=now;
+  const steps=Math.floor(elapsed/tick_ms);
+  elapsed-=steps*tick_ms;
+  if(steps)seek(at+steps);
+  if(at===frames-1)pause();
+  else animation=requestAnimationFrame(advance);
+}
+function play(){
+  if(playing)return pause();
+  if(at===frames-1)seek(0,true);
+  previousTime=performance.now();
+  playing=true;
+  elapsed=0;
+  $('play').textContent='Pause';
+  animation=requestAnimationFrame(advance);
+}
+function drag(event){
+  if(event.pointerId!==pointer)return;
+  const {a,b,l,r}=chart;
+  const local=event.clientX-$('chart').getBoundingClientRect().left;
+  const ratio=Math.max(0,Math.min(1,(local-l)/(r-l)));
+  seek(a+(b-a)*ratio);
+}
+$('chart').onpointerdown=e=>{
+  if(e.button!==0||pointer!==null)return;
+  pause();
+  pointer=e.pointerId;
+  $('chart').setPointerCapture(pointer);
+  drag(e);
+};
+$('chart').onpointermove=drag;
+$('chart').onpointerup=$('chart').onpointercancel=$('chart').onlostpointercapture=e=>{
+  if(e.pointerId===pointer)pointer=null;
+};
+$('play').onclick=play;
+$('previous').onclick=()=>jump((at-1)*tick_ms);
+$('next').onclick=()=>jump((at+1)*tick_ms);
+$('scrub').oninput=()=>jump(Number($('scrub').value)*tick_ms);
+$('view').onchange=()=>{
+  const t=$('view').value==='hold'&&(at*tick_ms<hold_ms||at*tick_ms>=release_ms)?hold_ms:at*tick_ms;
+  jump(t,$('view').value);
+};
+$('probe').onchange=$('signal').onchange=()=>seek(at,true);
+$('ringCase').onclick=()=>choice('SIM-058','ring');
+$('middleCase').onclick=()=>choice('SIM-070','middle');
+$('study').onchange=()=>group($('study').value);
+$('pair').onchange=$('reference').onchange=$('digit').onchange=()=>{
+  loadTrial($('pair').value,$('digit').value,$('reference').value,at*tick_ms,$('view').value);
+};
+window.addEventListener('resize',()=>{draw();cursor();});
+window.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||/^(BUTTON|INPUT|SELECT|SUMMARY|A)$/.test(e.target.tagName))return;
+  if(e.key===' ')play();
+  else if(e.key==='ArrowLeft'||e.key==='ArrowRight')jump((at+(e.key==='ArrowLeft'?-1:1))*tick_ms);
+  else return;
+  e.preventDefault();
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+select('study',Object.entries(studies),'reconstructed-disturbed');
+select('digit',names.map(n=>[n,title(n)]),'ring');
+$('speed').value='0.5';
+$('signal').value='0';
+diagnostics();
+const initial=location.hash.slice(1);
+const selected=links.has(initial)?initial:'SIM-058';
+loadTrial(selected,focus[selected]||'index','M2',focus[selected]?3680:3200,focus[selected]?'detail':'interval');
+</script>
+</body>
+</html>

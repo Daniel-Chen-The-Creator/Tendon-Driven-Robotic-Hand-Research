@@ -116,7 +116,7 @@ def record_cycle(device, mode: str, writer, cycle: int, condition=None, *, finge
         action = {0: "CLOSE", RELEASE_MS: "OPEN"}.get(ms, "TICK")
         delta = disturbance(condition, ms)
         readings = [f.read(ms, delta) for f in fingers]
-        version = "V2" if mode == "M2" else "V1"
+        version = "V2" if mode in ("M2", "M2R") else "V1"
         request = f"{version} {t_ms} {action} " + " ".join(str(v[0]) for v in readings)
         device.stdin.write(request + "\n")
         replies = parse_reply(request, read_frame(device))
@@ -130,7 +130,7 @@ def record_cycle(device, mode: str, writer, cycle: int, condition=None, *, finge
                    round(f.servo.angle, 4), round(rotation.angle, 4),
                    round(travel, 4), round(resistance, 2), round(load, 4), pwm_delta(rotate))
             if condition is not None:
-                feedback = response[3:] if mode == "M2" and response.filtered >= 0 else ("",) * 4
+                feedback = response[3:] if version == "V2" and response.filtered >= 0 else ("",) * 4
                 row += (condition, delta, *feedback)
             writer.writerow(row)
         if any(reply.fault != "NONE" for reply in replies):

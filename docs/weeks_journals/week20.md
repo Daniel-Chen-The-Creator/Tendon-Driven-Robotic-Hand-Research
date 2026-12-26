@@ -10,15 +10,21 @@ Can a reader follow the signal, command and release on one time axis?
 
 ## Implementation
 
-The [interactive replay](../../results/simulation/comparison/replay.html) contains the full comparison. Select scene 18 and the little finger, jump to the first gap step and compare ADC and closure commands. The [validation program](../../software/check_results.py) reads the embedded samples and compares them with the exported traces.
+The [original replay](../../results/simulation/comparison/replay.html) shows all three original modes. Select scene 18 and the little finger, jump to the first gap step and compare ADC and closure commands. The [validation program](../../software/check_results.py) reads the embedded samples and compares them with the exported traces.
+
+The [revised replay](../../results/simulation/refinement/replay.html) adds M2R, the reconstructed and new placements, a single-step diagnostic and direct links to the 14 intervals with different return status. Select SIM-058 or SIM-070, inspect the filtered and raw values at 3.60 s and step forward to 3.68 and 3.70 s.
 
 ## Verification
 
 In scene 18 the little finger’s M2 signal reaches 165 counts at 3.20 s. Immediately before the step the M2 command is 422‰ and the M1 command is 440‰. The [manuscript](../reports/contact-control.pdf) plots both signals and both commands. The test suite checks the final open state.
 
+At 3.68 s the original signal reached 413 in both missed cases. M2R read 403 and confirmed both returns at 3.70 s. The [replay tests](../../software/tests/refined.test.js) score all 8,800 intervals independently of the Python scoring functions and exercise the time controls.
+
 ```sh
 python3 software/run.py --test-only
 python3 software/check_results.py
+python3 software/check_refinement.py
+node --test software/tests/*.test.js
 ```
 
 ## Remaining work

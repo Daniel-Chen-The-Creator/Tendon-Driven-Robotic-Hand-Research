@@ -10,15 +10,16 @@ Can the reported equations, figures and numerical comparisons be traced to archi
 
 ## Implementation
 
-[report.py](../../software/report.py) draws the [research manuscript](../reports/contact-control.pdf) and [verification supplement](../reports/verification.pdf) from the saved study. The [data manifest](../reports/data.sha256) identifies the input files. Rendering is optional and uses the environment in the [report instructions](../reports/README.md).
+[report.py](../../software/report.py) draws the [research manuscript](../reports/contact-control.pdf), [M2 revision study](../reports/m2-refinement.pdf) and [verification supplement](../reports/verification.pdf) from the saved results. The [data manifest](../reports/data.sha256) identifies the input files. Rendering is optional and uses the environment in the [report instructions](../reports/README.md).
 
 ## Verification
 
-The report generator checks all 22 input digests before rendering. Its check mode compares the PDF bytes in the reference environment. The data audits remain available without ReportLab.
+The report generator checks 33 input digests before rendering. The [archive](../reports/archive/7017d21/) retains the original 22 digests and both earlier PDFs. Check mode compares the three current PDFs byte for byte in the reference environment. The data audits remain available without ReportLab.
 
 ```sh
 python3 software/check_results.py
 python3 software/check_reconstruction.py
+python3 software/check_refinement.py
 python3 software/report.py --check
 ```
 

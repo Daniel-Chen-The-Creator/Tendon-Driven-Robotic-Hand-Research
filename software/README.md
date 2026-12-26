@@ -1,8 +1,8 @@
 # Five-finger contact control
 
-[Interactive replay](../results/simulation/comparison/replay.html) · [Paired scene means](../results/simulation/comparison/paired.csv) · [Controller](firmware/finger_controller.h) · [Model profile](sim/profile.json)
+[Interactive replay](../results/simulation/refinement/replay.html) · [Reports](../docs/reports/) · [Original replay](../results/simulation/comparison/replay.html) · [Controller](firmware/finger_controller.h) · [Model profile](sim/profile.json)
 
-The offline experiment compares fixed closure (M0), independent contact stop (M1) and bounded contact maintenance (M2). The Python host advances five virtual contact models and an independent thumb rotation axis. A native C++11 program controls the five flexion channels. All signals are synthetic. The model omits object motion, slip and gravity, so the recordings cannot establish grasp retention or calibrated force.
+The original experiment compares fixed closure (M0), independent contact stop (M1) and bounded contact maintenance (M2). A separate study evaluates revised feedback (M2R). The Python host advances five virtual contact models and an independent thumb rotation axis. A native C++11 program controls the five flexion channels. All signals are synthetic. The model omits object motion, slip and gravity, so the recordings cannot establish grasp retention or calibrated force.
 
 ## Reproduce the experiment
 
@@ -12,10 +12,14 @@ Run from the repository root with Python 3.9 or newer and a C++11 compiler. On m
 python3 software/run.py --test-only
 python3 software/run.py
 python3 software/check_results.py
-open results/simulation/comparison/replay.html
+python3 software/reconstruct.py
+python3 software/check_reconstruction.py
+python3 software/refine.py
+python3 software/check_refinement.py
+open results/simulation/refinement/replay.html
 ```
 
-The full run builds in a temporary directory, runs the tests, reproduces the original two-mode study and generates the comparison. The last Python command audits the saved files without compiling or changing them. To use the replay from GitHub, download the HTML file and open it locally. Its data, charts and controls work offline.
+The full sequence starts from the original comparison, reconstructs the placements, then runs the revision study. Each audit reads the saved files without compiling or changing them. With the supplied data present, run only the audits or use `python3 software/refine.py --check` for an isolated comparison against the published exports. The last command opens the offline replay on macOS. On other systems, open the downloaded HTML file locally.
 
 | Option for `run.py` | Effect |
 |---|---|
@@ -25,22 +29,35 @@ The full run builds in a temporary directory, runs the tests, reproduces the ori
 
 ### Replay checks
 
-After generating the comparison, a separate Node.js test invokes the exported replay’s event handlers with a simulated document. It checks the 200 combinations of scene, condition and finger, then exercises play, pause, speed, drag, release and replay at two chart widths. This test does not render a browser layout.
+After generating the results, Node.js tests invoke the event handlers of both exported replays with a simulated document. They cover the original 200 scene–condition–finger combinations and all 1,100 scenario–finger combinations in the revision. The new decoder independently scores 8,800 intervals. Tests also exercise playback, dragging, keyboard input, release, restart and all 14 changes in return status. Layout inspection is separate.
 
 ```sh
-node --test software/tests/replay.test.js
+node --test software/tests/*.test.js
 ```
 
 ## Reconstruction
 
-The [reconstruction study](RECONSTRUCTION.md) estimates gaps, stiffnesses and disturbance timing using only M0 observations, scores predictions against M1 and M2, and runs 120 additional virtual trials. Its outputs have a separate directory and a dedicated audit.
+The [reconstruction study](../docs/reports/reconstruction.md) estimates gaps, stiffnesses and disturbance timing using only M0 observations, scores predictions against M1 and M2, and runs 120 additional virtual trials. Its outputs have a separate directory and a dedicated audit.
 
 ```sh
 python3 software/reconstruct.py
 python3 software/check_reconstruction.py
 ```
 
-## Design
+## Revised feedback
+
+[refine.py](refine.py) verifies the archived 22-file manifest, screens 30 settings on the two original disturbed cohorts, then runs 600 compiled-controller cycles. The [study design](host/refinement.py) uses matched contacts and phase for every controller. Seed 40214 is reserved for the seven amplitude comparisons. The exporter reads every historical M0, M1 and M2 trial and compares the shared fields with the new run. The [audit](check_refinement.py) separately reconstructs the native decisions and checks the replay, summaries and diagnostics.
+
+M2R uses half the current sample and half the previous filter state. The internal deadband is ±10 counts and the divisor is 12. The same raw scoring range, contact logic, ±3‰ rate limit, ±70‰ travel limit, absolute bounds, watchdog and raw fault checks apply. M2 remains available with its original parameters. The one-step intervention in the [case analysis](../docs/reports/refinement.md) runs only in Python. The compiled controller has no knowledge of trial names or disturbance times.
+
+The [revision exports](../results/simulation/refinement/) contain 1,950,000 finger readings, 3,000 summaries and 8,800 intervals. Download the replay HTML for offline use. In addition to the two original misses, the table of changed outcomes links to all gains and losses at larger amplitudes.
+
+```sh
+python3 software/refine.py --check --sanitize
+python3 software/check_refinement.py
+```
+
+## Original design
 
 Every 13 s cycle starts open, records 650 frames at 20 ms intervals and ends with a sample at 12.98 s. The host samples each fingertip and shaft before the command update, records the new command and advances the plant. The 10 s analysis window is [1.40, 11.40) s. Individual fingers can enter HOLD earlier. Release begins at 11.40 s. Closing commands use thousandths (‰) of the virtual span.
 
@@ -68,7 +85,7 @@ Only M2 regulates the 400-count target. M2 reduced mean error in all 20 disturbe
 
 ## Data and validation
 
-All current exports are in [results/simulation/comparison](../results/simulation/comparison).
+The original three-mode study is in [results/simulation/comparison](../results/simulation/comparison).
 
 | File | Unit of observation |
 |---|---|
@@ -86,9 +103,9 @@ The four files directly under [results/simulation](../results/simulation) are fr
 
 ## Local protocol and faults
 
-The host sends `version t_ms action thumb index middle ring pinky` as a single LF-terminated ASCII line. The last five fields contain ADC counts. The adapter echoes the request and appends five responses in the same order. V1 for M0 and M1 returns `state command fault`. V2 for M2 adds `filtered_adc error_adc rate_limited saturated`. These four values are `-1 0 0 0` outside CONTACT and HOLD, represented by blank comparison fields. Commands are TICK, CLOSE, OPEN, STOP and RESET. Each request must be acknowledged before another is sent. The host enforces a five-second wall-clock deadline for each full reply and for process exit.
+The host sends `version t_ms action thumb index middle ring pinky` as a single LF-terminated ASCII line. The last five fields contain ADC counts. The adapter echoes the request and appends five responses in the same order. V1 for M0 and M1 returns `state command fault`. V2 for M2 and M2R adds `filtered_adc error_adc rate_limited saturated`. These four values are `-1 0 0 0` outside CONTACT and HOLD, represented by blank comparison fields. Commands are TICK, CLOSE, OPEN, STOP and RESET. Each request must be acknowledged before another is sent. The host enforces a five-second wall-clock deadline for each full reply and for process exit.
 
-The first fault latches and freezes that channel. STOP applies to all five channels. The controller checks the raw input before filtering. ADC outside 0–1023 triggers SENSOR and an in-range reading of 800 or higher triggers OVERLOAD. A gap greater than 100 ms since the last accepted tick triggers TIMEOUT when execution resumes. M1 and M2 report NO_CONTACT after three samples at maximum closure without confirmation. A timely RESET with a valid sample below 300 requests release. The nominal experiment aborts on a fault. Intentional faults run in isolated tests.
+The first fault latches and freezes that channel. STOP applies to all five channels. The controller checks the raw input before filtering. ADC outside 0–1023 triggers SENSOR and an in-range reading of 800 or higher triggers OVERLOAD. A gap greater than 100 ms since the last accepted tick triggers TIMEOUT when execution resumes. M1, M2 and M2R report NO_CONTACT after three samples at maximum closure without confirmation. A timely RESET with a valid sample below 300 requests release. The nominal experiment aborts on a fault. Intentional faults run in isolated tests.
 
 The model supplies no power cutoff, hardware watchdog or reliable disconnection diagnosis. The stated limits apply only to the simulation.
 

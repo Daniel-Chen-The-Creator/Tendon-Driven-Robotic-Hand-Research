@@ -25,12 +25,13 @@ static bool decode(const std::string& name, Command& cmd) {
 
 int main(int argc, char** argv) {
     const std::string name = argc == 2 ? argv[1] : "";
-    if (name != "M0" && name != "M1" && name != "M2") {
-        std::cerr << "usage: device M0|M1|M2\n";
+    if (name != "M0" && name != "M1" && name != "M2" && name != "M2R") {
+        std::cerr << "usage: device M0|M1|M2|M2R\n";
         return 2;
     }
-    const Mode mode = name == "M0" ? Mode::M0 : (name == "M1" ? Mode::M1 : Mode::M2);
-    const char* protocol = mode == Mode::M2 ? "V2" : "V1";
+    const Mode mode = name == "M0" ? Mode::M0 : name == "M1" ? Mode::M1 :
+                      name == "M2" ? Mode::M2 : Mode::M2R;
+    const char* protocol = regulates(mode) ? "V2" : "V1";
     Controller fingers[] = {Controller(mode), Controller(mode), Controller(mode),
                             Controller(mode), Controller(mode)};
     // A canonical request fits in 80 bytes, including five signed int32s.
@@ -66,7 +67,7 @@ int main(int argc, char** argv) {
             const Sample s = fingers[i].step(static_cast<uint32_t>(t), adc[i], cmd);
             std::cout << ' ' << states[static_cast<unsigned>(s.state)] << ' '
                       << s.command << ' ' << faults[static_cast<unsigned>(s.fault)];
-            if (mode == Mode::M2) {
+            if (regulates(mode)) {
                 const Feedback& f = fingers[i].feedback();
                 std::cout << ' ' << f.filtered_adc << ' ' << f.error << ' '
                           << f.rate_limited << ' ' << f.saturated;

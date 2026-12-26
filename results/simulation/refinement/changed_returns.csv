@@ -1,0 +1,15 @@
+source,group,pair_id,finger,start_ms,outcome,m2_longest,m2r_longest,m2r_saturated_ticks
+synthetic,reconstructed-disturbed,SIM-058,ring,3200,gained,8,84,0
+synthetic,reconstructed-disturbed,SIM-070,middle,3200,gained,8,84,0
+synthetic,challenge-1.25,H-V4-5-125-M2,ring,9000,gained,8,104,0
+synthetic,challenge-1.50,H-V4-3-150-M2,pinky,9000,gained,9,102,0
+synthetic,challenge-1.75,H-V4-3-175-M2,pinky,9000,gained,9,102,0
+synthetic,challenge-2.00,H-V4-3-200-M2,pinky,9000,gained,9,102,0
+synthetic,challenge-1.25,H-V4-4-125-M2,thumb,3200,gained,7,81,0
+synthetic,challenge-1.75,H-V2-1-175-M2,pinky,3200,lost,72,4,50
+synthetic,challenge-1.50,H-V4-2-150-M2,index,3200,gained,6,77,0
+synthetic,challenge-1.75,H-V4-2-175-M2,ring,9000,gained,8,100,0
+synthetic,challenge-1.75,H-V4-2-175-M2,pinky,3200,gained,9,73,0
+synthetic,challenge-1.75,H-V3-3-175-M2,index,3200,lost,73,4,47
+synthetic,challenge-1.50,H-V4-1-150-M2,index,3200,gained,9,77,0
+synthetic,challenge-1.75,H-V4-1-175-M2,pinky,3200,gained,6,73,0

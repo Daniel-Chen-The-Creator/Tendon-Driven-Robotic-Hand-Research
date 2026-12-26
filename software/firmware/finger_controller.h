@@ -20,7 +20,12 @@ constexpr int kCountsPerStep = 32;
 constexpr int kHoldRate = 3;
 constexpr int kTrimLimit = 70;
 
-enum class Mode : uint8_t { M0, M1, M2 };
+// M2R reserves two ADC counts for the fixture jitter. Scoring remains 400 +/- 12.
+constexpr int kRevisedDeadband = 10;
+constexpr int kRevisedCountsPerStep = 12;
+
+enum class Mode : uint8_t { M0, M1, M2, M2R };
+inline bool regulates(Mode mode) { return mode == Mode::M2 || mode == Mode::M2R; }
 enum class Command : uint8_t { None, Close, Open, Stop, Reset };
 enum class State : uint8_t { Open, Approach, Contact, Hold, Release, Fault };
 enum class Fault : uint8_t { None, Stop, Sensor, Overload, Timeout, NoContact };
@@ -80,10 +85,10 @@ public:
                 break;
             case State::Contact:
                 out_.state = State::Hold;
-                if (mode_ == Mode::M2) maintain(adc);
+                if (regulates(mode_)) maintain(adc);
                 break;
             case State::Hold:
-                if (mode_ == Mode::M2) maintain(adc);
+                if (regulates(mode_)) maintain(adc);
                 break;
             case State::Release:
                 out_.command = (out_.command > kStep) ? out_.command - kStep : 0;
@@ -101,7 +106,7 @@ private:
             above_ = adc >= kContact ? above_ + 1 : 0;
             if (above_ >= kPersistence) {
                 out_.state = State::Contact;
-                if (mode_ == Mode::M2) {
+                if (regulates(mode_)) {
                     anchor_ = out_.command;
                     filtered_q4_ = adc * 16;
                     feedback_.filtered_adc = adc;
@@ -123,13 +128,17 @@ private:
     }
 
     void maintain(int adc) {
-        // EWMA alpha = 1/4 with four fractional bits. Use a wide intermediate.
-        filtered_q4_ = (3L * filtered_q4_ + 16L * adc + 2) / 4;
+        // Four fractional bits. M2R halves the old sample weight at each tick.
+        const bool revised = mode_ == Mode::M2R;
+        const int band = revised ? kRevisedDeadband : kDeadband;
+        const int divisor = revised ? kRevisedCountsPerStep : kCountsPerStep;
+        filtered_q4_ = revised ? (filtered_q4_ + 16L * adc + 1) / 2
+                               : (3L * filtered_q4_ + 16L * adc + 2) / 4;
         feedback_.filtered_adc = (filtered_q4_ + 8) / 16;
         const int error = kTarget - feedback_.filtered_adc;
         feedback_.error = error;
-        const int excess = (error < 0 ? -error : error) - kDeadband;
-        const int requested = excess > 0 ? (excess + kCountsPerStep - 1) / kCountsPerStep : 0;
+        const int excess = (error < 0 ? -error : error) - band;
+        const int requested = excess > 0 ? (excess + divisor - 1) / divisor : 0;
         feedback_.rate_limited = requested > kHoldRate;
         const int step = feedback_.rate_limited ? kHoldRate : requested;
         const int next = out_.command + (error < 0 ? -step : step);
