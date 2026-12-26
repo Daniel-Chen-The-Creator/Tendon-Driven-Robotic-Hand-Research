@@ -167,6 +167,12 @@ Run `python3 software/motion_study.py --audit` to validate the archived trial ke
 
 The [design file](../results/simulation/motion/design.json) records the two seeds, load profiles, block dimensions in metres, masses in kilograms, friction coefficients and sensor settings. The [outcomes](../results/simulation/motion/trials.csv) report maxima at mechanical integration steps and event times by interpolation. The compressed frame table samples selected trajectories at 20 ms intervals. A blank time denotes an event that was never observed. A catch stops mechanical integration. Pre-catch force averages stop at the catch, while the command variation measure retains the entire HOLD window.
 
+### Time-only comparison
+
+The [timing study](timing.py) uses the D1 runner in `CLOCK` mode. All marker inputs must be absent. Its reference first rises at tick 73, independently of the support state. The mechanical model can now delay support removal while keeping the controller clock, sensor acquisition, pull and release schedules fixed. The default remains tick 70.
+
+Use `python3 software/timing.py --audit` to check archived groups and the agreement of 800 repeated M3 and F410 trials with the main study. For a complete independent run, use `python3 software/timing.py --check --workers 4`.
+
 ## Parameter provenance
 
 See [the model profile](sim/profile.json) for all values and [the forward model](sim/model.py) for their use.

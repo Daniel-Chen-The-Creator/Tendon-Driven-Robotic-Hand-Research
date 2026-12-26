@@ -155,8 +155,10 @@ def measure(normal, tick, phase, index):
     return adc_count(fsr_ohm(normal), jitter)
 
 
-def simulate(p, obj, mode, disturbed, substeps=40, stress=None, *, observer=None, pulse=load):
+def simulate(p, obj, mode, disturbed, substeps=40, stress=None, *, observer=None, pulse=load,
+             lift_tick=START):
     require(mode in MODES and type(substeps) is int and substeps > 0, "Invalid run configuration")
+    require(type(lift_tick) is int and START <= lift_tick < END, "Invalid support removal time")
     require(observer is None or mode == "M2P", "The displacement study uses the M2P inner loop")
     body = Body(obj, p.k)
     sensors = [Sensor(stress, sensor_seed(p, i)) for i in range(5)] if stress else []
@@ -170,7 +172,7 @@ def simulate(p, obj, mode, disturbed, substeps=40, stress=None, *, observer=None
     compression = [-g / 1000 for g in p.gaps] + [0.0, 0.0]
     for tick in range(FRAMES):
         ms = tick * TICK_MS
-        if tick <= START:
+        if tick <= lift_tick:
             body.preload(compression)
         elif tick > END and not body.caught:
             # A support takes the load at the end of HOLD. The simulated block is removed.
@@ -217,7 +219,7 @@ def simulate(p, obj, mode, disturbed, substeps=40, stress=None, *, observer=None
                 *(v * 1000 for v in body.slip),
             )
         )
-        if START <= tick < END and not body.caught:
+        if lift_tick <= tick < END and not body.caught:
             speed = [(v - u) * 1000 / TICK_MS for u, v in zip(compression, after)]
             for step in range(substeps):
                 depths = [u + v * step * dt for u, v in zip(compression, speed)]

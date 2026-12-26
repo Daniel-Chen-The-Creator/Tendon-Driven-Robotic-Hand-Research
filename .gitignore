@@ -55,3 +55,9 @@ __pycache__/
 !/results/simulation/motion/resolution.csv
 !/results/simulation/motion/ranges.csv
 !/results/simulation/motion/replay.html
+!/results/simulation/timing/
+/results/simulation/timing/*
+!/results/simulation/timing/design.json
+!/results/simulation/timing/trials.csv
+!/results/simulation/timing/summary.csv
+!/results/simulation/timing/paired.csv

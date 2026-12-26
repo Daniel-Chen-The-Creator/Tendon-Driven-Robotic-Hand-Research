@@ -115,3 +115,22 @@ The [analysis](../../software/host/motion_analysis.py) independently verifies th
 The [offline viewer](../../results/simulation/motion/replay.html) retains both load histories and all eight arms on V1-3 and V4-3 for every block. It includes the complete study summaries for the primary grid and the 12 challenge conditions. The [frame audit](../../software/tests/motion.test.js) compares the embedded program's CSV output against every archived sample. The first version of the test harness failed to expose two lexical bindings inside its virtual machine. The updated harness retrieves them in the same scope. The page explicitly disables outgoing connections.
 
 Block B illustrates the effect of timing. Under pull on V1-3, F410 first crossed at 3.247 s and reached 11.57 mm. M3 peaked at 4.25 mm. On V4-3, both crossed at 1.475 s. M3 stopped at 12.71 mm while F410 reached the catch. A binary 5 mm score cannot distinguish those two trajectories. The [viewer manifest](motion-viewer.sha256) identifies the reviewed file. The in-browser export writes exactly 650 rows for each arm plus one header.
+
+## Time-only control
+
+A control with no marker tests whether the observed timing accounts for the M3 result. CLOCK requests the same 410 to 455 count ramp at 1.46 s in every trial. The [native routine](../../software/sim/motion_device.cpp) rejects any marker value supplied to CLOCK. The trigger time was selected after inspecting seed 40222. Repeating that grid is a consistency check. The [new evaluation](../../results/simulation/timing/design.json) uses seed 40224 without further tuning. Marker acquisition starts at 1.40 s. The experiment delays support removal while holding the 3.20 s pull and 11.40 s release fixed.
+
+| Seed | Lift (s) | F410 within 5 mm | CLOCK within 5 mm | M3 within 5 mm | Identical CLOCK and M3 histories | CLOCK / M3 mean load before lift (N) |
+|---|---:|---:|---:|---:|---:|---:|
+| 40222 | 1.40 | 246 | 275 | 275 | 356 | — |
+| 40224 | 1.40 | 243 | 270 | 270 | 352 | — |
+| 40224 | 1.60 | 240 | 300 | 267 | 0 | 5.74 / 5.21 |
+| 40224 | 2.00 | 240 | 305 | 267 | 0 | 6.61 / 5.21 |
+
+Every cell contains 400 cases. Identical histories include all 650 sampled body and digit records before decimal formatting. For the two delayed lifts, the last column sums the five normal loads one sample before the support is removed and averages over cases. With nominal timing there is no additional supported interval within HOLD.
+
+At nominal lift the [paired table](../../results/simulation/timing/paired.csv) has zero discordant 5 mm outcomes between CLOCK and M3 in both seeds. M3 left the low reference unchanged in 40 cases per grid. On the new seed this saved 0.082 N of mean total load before the catch relative to CLOCK. With 600 ms of extra support, CLOCK increased force before the block was free. It gained 38 qualifying outcomes relative to M3 and reduced catches from 98 to 67. The mean pre-lift load increased by 1.40 N. Between-arm comparisons within a row share the same unsupported duration. Across rows that duration changes as well as the lift timing.
+
+The original benefit over F410 can therefore be reproduced with a scheduled reference change at nominal timing. The marker did reduce loading in some trials. The data do not establish that its measurement improved retention relative to the schedule. These comparisons provide no calibrated physical load limits.
+
+Of the 4,800 executions in the [timing archive](timing.sha256), 800 reproduce earlier primary M3 and F410 outcomes. They are counted once when describing independent cases. Run `python3 software/timing.py --audit` to check identities, repeated outcomes, matched histories and [summary rows](../../results/simulation/timing/summary.csv).

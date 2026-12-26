@@ -10,7 +10,8 @@ using namespace hand;
 int main(int argc, char** argv) {
     const std::string arm = argc == 2 ? argv[1] : "";
     const int fixed = arm == "F410" ? 410 : arm == "F425" ? 425 : arm == "F455" ? 455 : 0;
-    if (!fixed && arm != "M3") return 2;
+    const bool clock = arm == "CLOCK";
+    if (!fixed && arm != "M3" && !clock) return 2;
     study::Supervisor supervisor(fixed);
     Controller digits[] = {Controller(Mode::M3), Controller(Mode::M3), Controller(Mode::M3),
                            Controller(Mode::M3), Controller(Mode::M3)};
@@ -23,6 +24,7 @@ int main(int argc, char** argv) {
         int t, z, adc[5];
         if (!(input >> version >> t >> z) || version != "D1" || t != tick * 20) return 2;
         if (z != study::kMissing && (z < -50000 || z > 50000)) return 2;
+        if (clock && z != study::kMissing) return 2;
         if ((tick <= 70 || tick >= 570) && z != study::kMissing) return 2;
         std::ostringstream echo;
         echo << "D1 " << t << ' ' << z;
@@ -32,7 +34,7 @@ int main(int argc, char** argv) {
         }
         if (echo.str() != text) return 2;
         if (tick == 570) supervisor.release();
-        const int target = supervisor.update(z);
+        const int target = clock ? supervisor.ramp(tick >= 73 && tick < 570) : supervisor.update(z);
         const Command action = tick == 0 ? Command::Close : tick == 570 ? Command::Open : Command::None;
         std::ostringstream response;
         response << t << ' ' << target << ' ' << supervisor.active();

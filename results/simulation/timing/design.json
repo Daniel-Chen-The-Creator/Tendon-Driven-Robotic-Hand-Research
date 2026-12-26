@@ -1,0 +1,19 @@
+{
+  "source": "Synthetic planar challenge. No physical controller output.",
+  "calibration": "The modal M3 trigger in seed 40222 set the clock. This is a post hoc control.",
+  "evaluation": "New seed 40224, support removed at 1400, 1600 or 2000 ms.",
+  "arms": [
+    "F410",
+    "CLOCK",
+    "M3"
+  ],
+  "clock_ms": 1460,
+  "initial_adc": 410,
+  "maximum_adc": 455,
+  "rate_adc_per_tick": 12,
+  "identical": "All fields of 650 mechanical samples and five digit traces agree before rounding.",
+  "exposure": "Finger normal loads are averaged during free observation up to the catch.",
+  "supported": "Last sum of finger normal loads before a delayed lift, sampled at lift minus 20 ms.",
+  "pull": "0.70 N at 3200 to 3400 ms in the pull condition. Fixed release at 11400 ms.",
+  "measurement": "The marker observes the initial supported pose from 1400 ms in every condition."
+}

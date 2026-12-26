@@ -19,7 +19,12 @@ public:
             streak_ = z >= 500 ? streak_ + 1 : 0;
             if (streak_ >= 2) active_ = true;
         }
-        const int goal = active_ ? 455 : 410;
+        return ramp(active_);
+    }
+
+    int ramp(bool raised) {
+        active_ = raised;
+        const int goal = raised ? 455 : 410;
         if (target_ < goal) target_ = target_ + 12 > goal ? goal : target_ + 12;
         if (target_ > goal) target_ = target_ - 12 < goal ? goal : target_ - 12;
         return target_;
