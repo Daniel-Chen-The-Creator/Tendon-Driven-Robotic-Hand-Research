@@ -45,7 +45,7 @@ def xyz(*values):
 
 
 def xml(block=Block(), step=MODEL_STEP):
-    if step not in (MODEL_STEP, MODEL_STEP / 2):
+    if step not in tuple(MODEL_STEP / (2**n) for n in range(6)):
         raise ValueError("Unexpected simulation step")
     node = ET.SubElement
     root = ET.Element("mujoco", model="Five-digit tendon fixture")

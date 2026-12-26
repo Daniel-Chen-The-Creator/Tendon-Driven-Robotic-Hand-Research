@@ -9,7 +9,9 @@
 using namespace hand;
 
 int main(int argc, char** argv) {
-    const std::string name = argc == 2 ? argv[1] : "";
+    const bool transient = argc == 3 && std::string(argv[2]) == "--transient";
+    if (argc != 2 && !transient) return 2;
+    const std::string name = argv[1];
     Mode mode;
     if (name == "M0") mode = Mode::M0;
     else if (name == "M1") mode = Mode::M1;
@@ -21,7 +23,8 @@ int main(int argc, char** argv) {
     Controller digits[] = {Controller(mode), Controller(mode), Controller(mode),
                            Controller(mode), Controller(mode)};
     study::Supervisor control(name == "F410" ? 410 : name == "F425" ? 425 : 0);
-    for (int tick = 0; tick < 650; ++tick) {
+    const int count = transient ? 95 : 650;
+    for (int tick = 0; tick < count; ++tick) {
         char buffer[100];
         if (!std::cin.getline(buffer, sizeof buffer) || std::cin.eof()) return 2;
         const std::string frame(buffer, static_cast<std::size_t>(std::cin.gcount()-1));

@@ -38,3 +38,14 @@ PYTHONPATH=software .venv-spatial/bin/python -m spatial.physics_tests
 ```
 
 The solver tests check free fall, static palm reaction, weld release, tendon excursions, torque and tension limits. [Standard regression tests](../tests/test_spatial.py) also reject malformed frames, invalid geometry, changed loads, inconsistent angles and missing releases. Both test paths are offline after dependency installation.
+
+## Early overload study
+
+The [transient comparison](../transients.py) keeps the controller at 20 ms and varies the mechanical step from 500 to 15.625 µs. Two complete grids supply the original histories. Four finer runs per configuration stop at 1.88 s or the first fault. The bridge accepts this shortened cycle only with `--transient`. An early record cannot establish ten-second retention.
+
+```sh
+python3 software/transients.py --audit
+.venv-spatial/bin/python software/transients.py --check --workers 4
+```
+
+The [profile table](../../results/simulation/transients/profiles.csv) lists each observed peak. Read the mask after the leading b from left to right in descending order of step size. A one means that at least one digit triggered an overload.

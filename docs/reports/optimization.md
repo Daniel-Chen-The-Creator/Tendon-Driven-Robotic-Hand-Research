@@ -147,3 +147,20 @@ The initial diagnostic combined updated joint positions with a cached contact so
 | 0.25 ms | 240 | 228 | 6 | 12 | 131 |
 
 All six qualifications were M0 on the lightest block, S1. Neither M3 nor the other feedback arms reproduced the high planar qualification counts. Geometry, actuation, load sensing and sampling differ between the two models, so the experiment does not isolate any one cause. Of 224 pairs completing both grids, the median absolute difference in peak drop was 0.0265 mm and the largest was 0.546 mm. No qualification changed. The [paired trial data](../../results/simulation/spatial/resolution.csv) include 12 discordant fault classifications. The binary qualification therefore hides sensitivity in the first 100 ms after support removal.
+
+## Sensitivity of the overload decision
+
+All recorded overloads in the initial 3D comparison occurred within 100 ms of support removal. The [transient study](../../software/transients.py) uses 95 samples from closure through 1.88 s. The scheduled pull starts at 3.20 s. The audit matched each steady history to its corresponding pull history throughout this shorter interval, leaving 120 distinct combinations of block, lateral offset and controller per step. It reuses the two coarser grids and introduces four finer ones.
+
+| Step (µs) | Overloads / 120 | Changed from previous step | Median absolute difference in thumb peak (ADC) | Largest absolute difference (ADC) |
+|---:|---:|---:|---:|---:|
+| 500 | 4 | — | — | — |
+| 250 | 6 | 6 | 4 | 153 |
+| 125 | 6 | 2 | 2 | 88 |
+| 62.5 | 6 | 0 | 1 | 97 |
+| 31.25 | 6 | 0 | 1 | 49 |
+| 15.625 | 4 | 2 | 1 | 54 |
+
+After the six-step comparison, seven [configurations](../../results/simulation/transients/profiles.csv) had at least one change of overload status. At S5 with +1 mm offset, the F425 peak changed from 800 to 799 counts in the final comparison. M2P on the same block changed from 808 to 759. These two cases had different distances from the threshold. They show why equal fault counts at adjacent resolutions are insufficient evidence of convergence. The raw threshold remains 800. The grid measures the largest sampled value before termination and does not reconstruct a censored trajectory.
+
+The [transition table](../../results/simulation/transients/steps.csv) separates newly observed overloads from those absent at the next step. The [archived early records](transients.sha256) use a separate 95-sample native mode. Short records without that explicit mode fail the full-cycle length check.

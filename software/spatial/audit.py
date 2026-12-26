@@ -17,7 +17,18 @@ from host.refinement import require
 from run import build
 from sim.motion import MISSING, Marker
 from spatial.model import DIGITS, SHAPE, TENDON_RADIUS, Z0, xml
-from spatial.schema import BLOCKS, COLUMNS, FAULTS, FRAMES, STEPS, cases, design, identifier, marker_seed
+from spatial.schema import (
+    BLOCKS,
+    COLUMNS,
+    FAULTS,
+    FRAMES,
+    STEPS,
+    TRANSIENT,
+    cases,
+    design,
+    identifier,
+    marker_seed,
+)
 
 Z_UM = round(1e6 * Z0)
 NORMAL, SHEAR, ADC, COMMAND, STATE, ERROR, FILTERED, FLAGS, EXCURSION, TENSION = (
@@ -33,7 +44,7 @@ def stream(path, key="trial"):
             yield name, [tuple(map(int, row[1:])) for row in values]
 
 
-def native_check(exe, arm, frames):
+def native_check(exe, arm, frames, *, transient=False):
     inputs, truth = [], []
     for tick, r in enumerate(frames):
         inputs.append(f"S1 {tick} {r[11]} " + " ".join(map(str, r[ADC])))
@@ -42,15 +53,19 @@ def native_check(exe, arm, frames):
             values.extend(digit)
         truth.append(" ".join(map(str, values)))
     result = subprocess.run(
-        [exe, arm], input="\n".join(inputs) + "\n", capture_output=True, text=True, timeout=10
+        [exe, arm, *(["--transient"] if transient else [])],
+        input="\n".join(inputs) + "\n",
+        capture_output=True,
+        text=True,
+        timeout=10,
     )
     require(result.returncode == (3 if any(frames[-1][ERROR]) else 0), "Spatial native status changed")
     require(result.stdout.splitlines() == truth, "Native spatial command mismatch")
 
 
-def validate(case, frames, probe=None):
+def validate(case, frames, probe=None, *, transient=False):
     _, b, load, arm = case
-    require(0 < len(frames) <= FRAMES, "Invalid spatial cycle length")
+    require(0 < len(frames) <= (TRANSIENT if transient else FRAMES), "Invalid spatial cycle length")
     marker = Marker("M3", 125 if probe else marker_seed(b)) if arm == "M3" else None
     largest_residual = 0.0
     for i, r in enumerate(frames):
@@ -91,6 +106,7 @@ def validate(case, frames, probe=None):
             )
     require(
         any(frames[-1][ERROR])
+        or (transient and len(frames) == TRANSIENT)
         or (len(frames) == FRAMES and not any(frames[-1][STATE]) and not any(frames[-1][COMMAND])),
         "Unreported truncation or incomplete release",
     )

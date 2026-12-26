@@ -72,3 +72,9 @@ __pycache__/
 !/results/simulation/spatial/trials.csv
 !/results/simulation/spatial/summary.csv
 !/results/simulation/spatial/resolution.csv
+!/results/simulation/transients/
+/results/simulation/transients/*
+!/results/simulation/transients/trials.csv
+!/results/simulation/transients/steps.csv
+!/results/simulation/transients/frames.csv.gz
+!/results/simulation/transients/profiles.csv

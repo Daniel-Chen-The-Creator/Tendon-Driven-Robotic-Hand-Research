@@ -11,7 +11,7 @@ from host.refinement import require
 from sim.coupled import measure
 from sim.motion import MISSING, Marker
 from spatial.model import DIGITS, Z0, xml
-from spatial.schema import COLUMNS, FRAMES, STROKE, identifier, marker_seed
+from spatial.schema import COLUMNS, FRAMES, STROKE, TRANSIENT, identifier, marker_seed
 
 
 def model(block, step):
@@ -59,7 +59,7 @@ def integers(values, multiplier):
     return tuple(round(float(x) * multiplier) for x in values)
 
 
-def simulate(native, case, *, probe=None):
+def simulate(native, case, *, probe=None, transient=False):
     require(probe in (None, "previous", "current"), "Unknown sample phase")
     step, b, load, arm = case
     m = model(b, step)
@@ -74,9 +74,13 @@ def simulate(native, case, *, probe=None):
     frames = []
     fault = False
     with subprocess.Popen(
-        [str(native), arm], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1
+        [str(native), arm, *(["--transient"] if transient else [])],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        bufsize=1,
     ) as controller:
-        for tick in range(FRAMES):
+        for tick in range(TRANSIENT if transient else FRAMES):
             supported = tick < START
             pull = 0.70 if load == "pull" and 160 <= tick < 170 else 0.0
             d.eq_active[0] = supported
