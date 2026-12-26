@@ -25,14 +25,15 @@ static bool decode(const std::string& name, Command& cmd) {
 
 int main(int argc, char** argv) {
     const std::string name = argc == 2 ? argv[1] : "";
-    if (name != "M0" && name != "M1") {
-        std::cerr << "usage: device M0|M1\n";
+    if (name != "M0" && name != "M1" && name != "M2") {
+        std::cerr << "usage: device M0|M1|M2\n";
         return 2;
     }
-    const Mode mode = name == "M0" ? Mode::M0 : Mode::M1;
+    const Mode mode = name == "M0" ? Mode::M0 : (name == "M1" ? Mode::M1 : Mode::M2);
+    const char* protocol = mode == Mode::M2 ? "V2" : "V1";
     Controller fingers[] = {Controller(mode), Controller(mode), Controller(mode),
                             Controller(mode), Controller(mode)};
-    // A canonical V1 request fits in 80 bytes, including five signed int32s.
+    // A canonical request fits in 80 bytes, including five signed int32s.
     char buffer[128];
     while (std::cin.getline(buffer, sizeof buffer)) {
         if (std::cin.eof()) {
@@ -48,13 +49,13 @@ int main(int argc, char** argv) {
         Command cmd;
         if (!(input >> version >> t >> action >> adc[0] >> adc[1] >> adc[2]
                     >> adc[3] >> adc[4]) || (input >> extra) ||
-            version != "V1" || t < 0 || t > UINT32_MAX || !decode(action, cmd)) {
-            std::cerr << "Expected V1 <ms> <action> <5 ADC samples>\n";
+            version != protocol || t < 0 || t > UINT32_MAX || !decode(action, cmd)) {
+            std::cerr << "Expected " << protocol << " <ms> <action> <5 ADC samples>\n";
             return 2;
         }
         // Validate the entire frame before changing any controller state.
         std::ostringstream echo;
-        echo << "V1 " << t << ' ' << action;
+        echo << protocol << ' ' << t << ' ' << action;
         for (int value : adc) echo << ' ' << value;
         if (echo.str() != line) {
             std::cerr << "Noncanonical frame\n";
@@ -65,6 +66,11 @@ int main(int argc, char** argv) {
             const Sample s = fingers[i].step(static_cast<uint32_t>(t), adc[i], cmd);
             std::cout << ' ' << states[static_cast<unsigned>(s.state)] << ' '
                       << s.command << ' ' << faults[static_cast<unsigned>(s.fault)];
+            if (mode == Mode::M2) {
+                const Feedback& f = fingers[i].feedback();
+                std::cout << ' ' << f.filtered_adc << ' ' << f.error << ' '
+                          << f.rate_limited << ' ' << f.saturated;
+            }
         }
         std::cout << std::endl;
     }

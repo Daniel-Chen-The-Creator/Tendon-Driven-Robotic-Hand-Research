@@ -1,39 +1,79 @@
-# Five-finger hand simulation
+# Five-finger contact control
 
-Run from the repository or unpacked bundle root on macOS with Python 3.9+ and the Apple command line tools. No Python packages, connections, electronics or CAD imports are required. The script compiles native C++11 in a temporary directory.
+[Interactive replay](../results/simulation/comparison/replay.html) · [Paired scene means](../results/simulation/comparison/paired.csv) · [Controller](firmware/finger_controller.h) · [Model profile](sim/profile.json)
+
+The offline experiment compares fixed closure (M0), independent contact stop (M1) and bounded contact maintenance (M2). The Python host advances five virtual contact models and an independent thumb rotation axis. A native C++11 program controls the five flexion channels. All signals are synthetic. The model omits object motion, slip and gravity, so the recordings cannot establish grasp retention or calibrated force.
+
+## Reproduce the experiment
+
+Run from the repository root with Python 3.9 or newer and a C++11 compiler. On macOS the Apple command line tools provide the compiler. The host uses only the Python standard library. It opens no serial port and sends no motor commands.
 
 ```sh
 python3 software/run.py --test-only
 python3 software/run.py
-open results/simulation/replay.html
+python3 software/check_results.py
+open results/simulation/comparison/replay.html
 ```
 
-The full run repeats the tests. It publishes four regenerated files in `results/simulation/` after validation. Keep anything you want to preserve elsewhere.
+The full run builds in a temporary directory, runs the tests, reproduces the original two-mode study and generates the comparison. The last Python command audits the saved files without compiling or changing them. To use the replay from GitHub, download the HTML file and open it locally. Its data, charts and controls work offline.
 
-| File | Contents |
+| Option for `run.py` | Effect |
 |---|---|
-| `replay.html` | Offline Chinese two-panel replay of pair 1. Jump to contact or drag the timeline. |
-| `index.svg` | First index-finger closure and full cycle in both modes. |
-| `summary.csv` | One record per finger, controller and scene. M0 leaves the M1-only confirmation time blank. |
-| `traces.csv` | Five rows per 20 ms instant. Timestamps restart for the second mode. |
+| `--test-only` | Compile and run controller and host tests without publishing results. |
+| `--baseline-only` | Run the tests and regenerate just the four original M0/M1 files. |
+| `--sanitize` | Build both executables with AddressSanitizer and UndefinedBehaviorSanitizer on a supported compiler. |
 
-## What runs
+## Design
 
-1. Python initializes five independent contact fixtures and one unloaded thumb rotation axis. It samples each virtual fingertip at the beginning of every tick.
-2. The host sends a line to the compiled adapter in `sim/device.cpp` through a local pipe. A request contains `V1 t_ms action thumb index middle ring pinky`. The last five fields are raw ADC counts. An acknowledgment echoes the request, followed by five `state command fault` triples in the same order. Accepted actions are `TICK`, `CLOSE`, `OPEN`, `STOP` and `RESET`. A malformed request terminates the adapter before it updates any finger.
-3. Each channel runs the same independent C++ controller in `firmware/finger_controller.h`. M0 advances by 10‰ per tick to 600‰. M1 latches the current command on the third consecutive reading of at least 300, enters CONTACT for one tick and switches to HOLD. A low reading cannot restart closure. Neither mode adjusts contact during HOLD. M2 remains a future experiment.
-4. Python records the newly requested command and the pre-update shaft position, then advances the simulated axes. The thumb rotation target is preset to 250‰ until release. No FSR regulates it. No collisions, gravity, joint kinematics or grasp retention are modeled.
-5. The validator rereads the saved CSV to check the complete ordered stream, per-digit state transitions, command limits, HOLD windows, and release. It then replays the commands from virtual open to check each recorded ADC value, resistance, load, travel, shaft angle and thumb rotation against the deterministic fixture at the logged precision. This detects corrupt or misaligned records. It uses the same forward model and cannot establish physical accuracy.
+Every 13 s cycle starts open, records 650 frames at 20 ms intervals and ends with a sample at 12.98 s. The host samples each fingertip and shaft before the command update, records the new command and advances the plant. The 10 s analysis window is [1.40, 11.40) s. Individual fingers can enter HOLD earlier. Release begins at 11.40 s. Closing commands use thousandths (‰) of the virtual span.
 
-One run contains four contact stiffness values crossed with five gap offsets, with the same 20 scenes for each mode. Every scene starts at virtual open. Time runs from 0 to 12,980 ms in 20 ms steps. The shared HOLD window is [1,400, 11,400) ms. Release starts at 11,400 ms. A hold in software says nothing about whether an unsupported object would stay in the hand.
+| Mode | Approach | After contact or fixed closure |
+|---|---|---|
+| M0 | Advance 10‰ each tick. | Hold 600‰ regardless of the nominal ADC reading. |
+| M1 | Advance 10‰ until three consecutive samples reach 300 ADC counts. | Retain each finger’s command at confirmation. |
+| M2 | Use the M1 approach and store the same contact command C. | Starting on the next tick, adjust that finger’s command using its filtered ADC. |
 
-## Bounds and faults
+M2 initializes the filter with the confirming sample. It stores four fractional bits and weights the new sample by 1/4. Let e equal 400 minus the rounded filtered count. The signed request in ‰ is `sign(e) * ceil(max(abs(e) - 12, 0) / 32)`. The controller limits a step to ±3‰ and clamps the resulting command to `[max(20, C - 70), min(600, C + 70)]`. It stores only the applied command. A request of exactly 3‰ does not set the rate-limit flag. OPEN clears the feedback state and releases by up to 10‰ per tick.
 
-V1 uses ASCII, a single space between fields, decimal integers without leading zeros, and one LF terminator per frame. The adapter rejects truncated and oversized requests. The host allows one outstanding request, checks the exact echo, and rejects malformed replies and closures outside the 0–600‰ range or off the 10‰ step grid. The deadline for a complete response is five seconds of host time. The host also bounds the wait for adapter exit and stops a stuck child process on error. These deadlines are separate from the simulated controller clock.
+[The experiment](sim/experiment.py) crosses four stiffnesses with five gap offsets in the order specified by the profile. Each of the 20 scenes runs once per controller and condition. The steady condition uses the original geometry. The disturbed condition increases the modeled gap by 0.65 mm over [3.20, 5.20) s and decreases it by 0.55 mm over [7.00, 9.00) s. The gap returns to its original value at both end points. This changes compression upstream of the sensor model. All modes receive identical deterministic jitter at a given finger, scene and time. Thumb rotation is preset to 250‰ until release.
 
-Both modes latch the first fault and freeze that finger's command. STOP is broadcast to all five controllers. ADC outside 0–1023 is SENSOR. ADC at or above 800 in range is OVERLOAD. More than 100 ms since the previous accepted tick is TIMEOUT, detected when execution resumes. M1 faults after three samples at its travel limit without confirmed contact. A timely RESET below 300 ADC with a valid sample requests release. The nominal host aborts on any fault before advancing the plant. Unexpected faults fail the run. Intentional fault tests run separately.
+## Outcomes
 
-This software does not switch off motor power, detect all disconnected sensors or implement a hardware watchdog. The parameters are simulation fixtures. They must not be used as hardware limits. All data are synthetic and no force measurement in newtons is inferred from the ADC.
+The [analysis](host/metrics.py) uses raw ADC readings throughout the common HOLD window. Each mode and condition has 100 finger cycles, each with 500 samples. Mean absolute error (MAE) is relative to 400 counts. The in-band fraction includes both 388 and 412. Variation sums absolute differences in consecutive HOLD commands. A return requires ten consecutive in-band readings before the next gap transition or release. Latency is measured to the first of those readings. A blank denotes a missed or inapplicable interval, while zero means an immediate qualifying sequence.
+
+| Gap steps | MAE (counts) | In band | Mean time below 300 | Returns | Mean variation |
+|---|---:|---:|---:|---:|---:|
+| M0 | 245.062 | 0.000% | 0 ms | 0/400 | 0‰ |
+| M1 | 52.991 | 27.240% | 1,948 ms | 72/400 | 0‰ |
+| M2 | 14.298 | 79.932% | 209 ms | 400/400 | 166.74‰ |
+
+Only M2 regulates the 400-count target. M2 reduced mean error in all 20 disturbed scenes, with a lower raw minimum than M1 (165 versus 223 counts). For steady geometry, M1 had lower error in three scenes. The [gain sweep](host/sweep.py) chose the lowest MAE among tested divisors with all 400 returns, zero travel clipping and no command changes during the last 600 ms of any plateau. Selection and evaluation used the same grid. At twice the gap amplitudes the Python reference achieved 203/400 returns. These comparisons describe the simulated grid only.
+
+## Data and validation
+
+All current exports are in [results/simulation/comparison](../results/simulation/comparison).
+
+| File | Unit of observation |
+|---|---|
+| `steady.csv`, `disturbed.csv` | 195,000 finger samples per file. Time restarts per mode. Subtract 13,000 × (cycle − 1) ms for local time. |
+| `summary.csv` | 600 finger cycles, including contact time, HOLD metrics, interval latencies and limit counts. |
+| `paired.csv` | 40 condition–scene pairs. Each contrast subtracts the M2 mean from the M1 mean after averaging the five digits. |
+| `metrics.json` | Settings and six condition–mode summaries. |
+| `gains.csv`, `gains.svg` | Fourteen candidate gain divisors evaluated by the Python reference. |
+| `sensitivity.csv` | 700 M2 finger cycles across seven amplitude factors using the same reference model. |
+| `replay.html` | All scenes, both conditions, three synchronized modes, five fingers, signal and command views. |
+
+The four files directly under [results/simulation](../results/simulation) are frozen v1 fixtures. Their [reference hashes](tests/baseline.json) are checked before publication. All original fields of the 130,000 undisturbed M0/M1 samples are also compared with the steady records. These observations are shared across the two exports and should be counted once.
+
+[The validator](host/validate.py) reconstructs each expected state, command, limit indicator and filter update independently of the C++ adapter. It replays the physical telemetry through the same forward model at logged precision. This catches corruption and misalignment. It cannot establish physical accuracy. The audit also compares the entire embedded replay with the CSV files and checks gain selection, summaries and amplitude sweeps.
+
+## Local protocol and faults
+
+The host sends `version t_ms action thumb index middle ring pinky` as a single LF-terminated ASCII line. The last five fields contain ADC counts. The adapter echoes the request and appends five responses in the same order. V1 for M0 and M1 returns `state command fault`. V2 for M2 adds `filtered_adc error_adc rate_limited saturated`. These four values are `-1 0 0 0` outside CONTACT and HOLD, represented by blank comparison fields. Commands are TICK, CLOSE, OPEN, STOP and RESET. Each request must be acknowledged before another is sent. The host enforces a five-second wall-clock deadline for each full reply and for process exit.
+
+The first fault latches and freezes that channel. STOP applies to all five channels. The controller checks the raw input before filtering. ADC outside 0–1023 triggers SENSOR and an in-range reading of 800 or higher triggers OVERLOAD. A gap greater than 100 ms since the last accepted tick triggers TIMEOUT when execution resumes. M1 and M2 report NO_CONTACT after three samples at maximum closure without confirmation. A timely RESET with a valid sample below 300 requests release. The nominal experiment aborts on a fault. Intentional faults run in isolated tests.
+
+The model supplies no power cutoff, hardware watchdog or reliable disconnection diagnosis. The stated limits apply only to the simulation.
 
 ## Parameter provenance
 

@@ -5,18 +5,26 @@ import math
 from pathlib import Path
 
 from sim.model import FINGERS, FIX, SPEC, STALL_N_MM, TICK_MS, Finger, Servo, pwm_delta
-from .logger import CYCLES, CYCLE_MS, FIELDS, RELEASE_MS
+from sim.experiment import (CONDITIONS, COUNTS_PER_STEP, DEADBAND, HOLD_MS, MODES, RATE, TARGET,
+                            TRIM, gap_delta)
+from .logger import COMPARISON_FIELDS, CYCLES, CYCLE_MS, FIELDS, RELEASE_MS
 
 OPEN_TOLERANCE_DEG = SPEC["deadband_us"] / FIX["relative_us_per_deg"]
 
 
 def validate(path: Path):
-    summary = []
+    return [item for _, _, _, summaries in checked_cycles(path) for item in summaries]
+
+
+def checked_cycles(path: Path, condition=None):
+    """Stream one validated hand cycle at a time, preserving the v1 schema."""
+    if condition is not None and condition not in CONDITIONS:
+        raise ValueError(f"Unknown condition {condition!r}")
     with path.open(encoding="utf-8", newline="") as log:
         rows = csv.DictReader(log)
-        if rows.fieldnames != list(FIELDS):
+        if rows.fieldnames != list(FIELDS if condition is None else COMPARISON_FIELDS):
             raise ValueError("Unexpected CSV header")
-        for mode in ("M0", "M1"):
+        for mode in (("M0", "M1") if condition is None else MODES):
             for cycle in range(1, CYCLES + 1):
                 traces = [[] for _ in FINGERS]
                 for ms in range(0, CYCLE_MS, TICK_MS):
@@ -29,23 +37,26 @@ def validate(path: Path):
                         if tuple(row.get(k) for k in keys) != expected or None in row or None in row.values():
                             raise ValueError(f"Missing or misplaced sample at {expected}")
                         trace.append(row)
-                summary.extend(_check_finger(trace, mode, cycle) for trace in traces)
-                _check_telemetry(traces, cycle)
+                summaries = [_check_finger(trace, mode, cycle) for trace in traces]
+                _check_telemetry(traces, cycle, condition)
+                yield mode, cycle, traces, summaries
         if next(rows, None) is not None:
             raise ValueError("Extra records after last cycle")
-    return summary
 
 
-def _check_telemetry(traces, cycle):
+def _check_telemetry(traces, cycle, condition):
     """Replay validated commands to catch damaged or misaligned synthetic data."""
     fingers = [Finger(ch, cycle) for ch in FINGERS]
     rotation = Servo()
     for i, frame in enumerate(zip(*traces)):
         ms = i * TICK_MS
+        delta = gap_delta(condition, ms)
         rotate = FIX["thumb_rotation_permille"] if ms < RELEASE_MS else 0
         for finger, row in zip(fingers, frame):
             # Sensor and shaft fields describe the instant BEFORE this command.
-            adc, load, travel, resistance = finger.read(ms)
+            if condition is not None and (row["condition"] != condition or float(row["gap_delta_mm"]) != delta):
+                raise ValueError(f"Incorrect perturbation: {row}")
+            adc, load, travel, resistance = finger.read(ms, delta)
             expected = {
                 "fsr_adc": adc,
                 "load_n_mm": round(load, 4),
@@ -64,8 +75,20 @@ def _check_telemetry(traces, cycle):
         rotation.advance(rotate)
 
 
+def reference_update(q4, adc, previous, anchor, counts_per_step=COUNTS_PER_STEP):
+    """Independent integer reference for M2. No state comes from the adapter."""
+    q4 = (3 * q4 + 16 * adc + 2) // 4
+    filtered = (q4 + 8) // 16
+    error = TARGET - filtered
+    magnitude = math.ceil(max(0, abs(error) - DEADBAND) / counts_per_step)
+    proposed = previous + min(RATE, magnitude) * (1 if error > 0 else -1)
+    command = min(600, anchor + TRIM, max(20, anchor - TRIM, proposed))
+    return q4, command, (filtered, error, int(magnitude > RATE), int(proposed != command))
+
+
 def _check_finger(trace, mode, cycle):
     previous = above = peak = at_limit = 0
+    q4 = 0
     held = contact_ms = None
     hold = []
     for i, row in enumerate(trace):
@@ -78,11 +101,14 @@ def _check_finger(trace, mode, cycle):
                            ("shaft_deg", "thumb_rotation_deg", "travel_mm", "fsr_ohm"))):
             raise ValueError(f"Invalid nominal sample: {row}")
         peak = max(peak, adc)
+        feedback = ("",) * 4
         if ms >= RELEASE_MS:
             expected = max(0, previous - 10)
             expected_state = "RELEASE" if expected else "OPEN"
         elif held is not None:
             expected, expected_state = held, "HOLD"
+            if mode == "M2":
+                q4, expected, feedback = reference_update(q4, adc, previous, held)
         elif mode == "M0":
             expected = previous + 10
             expected_state = "HOLD" if expected == 600 else "APPROACH"
@@ -93,6 +119,8 @@ def _check_finger(trace, mode, cycle):
             if above == 3:
                 expected, expected_state = previous, "CONTACT"
                 held, contact_ms = previous, ms
+                if mode == "M2":
+                    q4, feedback = adc * 16, (adc, TARGET - adc, 0, 0)
             else:
                 if previous == 600:
                     at_limit += 1
@@ -101,11 +129,17 @@ def _check_finger(trace, mode, cycle):
                 expected, expected_state = min(600, previous + 10), "APPROACH"
         if (command, state) != (expected, expected_state):
             raise ValueError(f"Expected {expected_state} at {expected}, found {row}")
-        if RELEASE_MS - 10_000 <= ms < RELEASE_MS:
+        if "condition" in row:
+            keys = ("filtered_adc", "error_adc", "rate_limited", "saturated")
+            if tuple(row[k] for k in keys) != tuple(map(str, feedback)):
+                raise ValueError(f"Incorrect feedback, expected {feedback}: {row}")
+        if HOLD_MS <= ms < RELEASE_MS:
             if state != "HOLD":
                 raise ValueError(f"Missing 10-second hold: {row}")
             hold.append(adc)
         previous = command
+    if len(hold) * TICK_MS != 10_000:
+        raise ValueError(f"{mode} cycle {cycle} has an incomplete HOLD window")
     angles = [float(trace[-1][k]) for k in ("shaft_deg", "thumb_rotation_deg")]
     if (previous != 0 or float(trace[-1]["travel_mm"]) != 0
             or not all(0 <= angle <= OPEN_TOLERANCE_DEG for angle in angles)):

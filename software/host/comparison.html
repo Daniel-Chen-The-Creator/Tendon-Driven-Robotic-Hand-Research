@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact control · HandSim replay</title>
+<style>
+:root{--ink:#19191b;--sub:#5b5c60;--rule:#e0e2e5;--paper:#fff;--accent:#303135;--a:#747477;--b:#000000;--c:#5eb1e9}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5f7;color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1280px;margin:auto;padding:26px 30px 40px}
+header,.line,.controls,.group,.top,.switch,.legend,.events,.badges,.toolbar,.mini,.tablehead{display:flex;align-items:center;gap:12px}
+header,.top,.tablehead,.toolbar{justify-content:space-between;flex-wrap:wrap}
+header{margin:0 0 19px}.mark{width:48px;height:48px;background:#19191b;color:white;border-radius:13px;display:grid;place-items:center}.mark svg{width:32px}
+h1,h2,p,h3{margin:0}h1{font-size:29px;letter-spacing:-.035em;line-height:1.25}h2{letter-spacing:-.02em;font-size:17px}h3{font-size:15px}
+.kicker{font-weight:600;font-size:13px;letter-spacing:.01em;color:var(--accent)}
+.muted,small,footer{color:var(--sub)}small{font-size:12px}
+.badges{gap:8px;color:var(--sub);font-size:13px}.tag{color:#19191b;background:#e7f5ff;border-radius:6px;padding:4px 9px;font-weight:600}
+button,select,input{accent-color:var(--accent);font:inherit;color:inherit;cursor:pointer}
+button,select{border:1px solid var(--rule);background:var(--paper);border-radius:8px;padding:6px 11px;white-space:nowrap}
+button:hover,select:hover{background:#e7f5ff}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #5eb1e9;outline-offset:2px}
+button:disabled{cursor:default;color:#747477;opacity:.6}
+.switch{background:#f6f7f8;gap:2px;padding:3px;border-radius:9px}.switch button{border:0;background:none;color:var(--sub);font-size:13px;padding:5px 12px}
+.switch button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px #00000014}
+.switch button:hover{color:var(--accent)}
+.panel{border:1px solid var(--rule);border-radius:14px;background:var(--paper);box-shadow:0 2px 4px #00000004}
+.toolbar{margin-bottom:14px;gap:10px}.toolbar .switch{background:#e0e2e5}
+.toolbar .switch button[aria-pressed=true]{background:var(--ink);color:#fff}
+select{height:36px}#scene{min-width:103px}
+.group{gap:9px;flex-wrap:wrap}.group label{font-size:13px;color:var(--sub)}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 300px}
+.plot{padding:18px 20px 12px;min-width:0}
+.top{gap:10px}.line{gap:9px;flex-wrap:wrap}
+.legend{font-size:12px;gap:16px;color:var(--sub)}.legend i,.dot{display:inline-block;border-radius:4px;width:10px;height:10px;vertical-align:middle;margin-right:5px;background:var(--color)}
+.m0{--color:var(--a)}.m1{--color:var(--b)}.m2{--color:var(--c)}
+#chart{display:block;width:100%;height:229px;cursor:crosshair;touch-action:none;margin-top:6px}
+.note{font-size:12px;color:var(--sub);margin-left:8px}
+.monitor{border-left:1px solid var(--rule);padding:19px 20px;background:#f6f7f8;border-radius:0 14px 0 0}
+.monitor .top{margin-bottom:12px}.monitor .mini{padding:7px 0;gap:10px}
+.mini b{font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-.02em;color:var(--color)}.mini span:last-child{margin-left:auto;color:var(--sub);font-size:13px}
+.mini strong{font-size:13px;color:var(--color);min-width:46px}
+.feedback{border-top:1px solid var(--rule);margin:9px 0 0;padding:12px 0 0}
+.feedback .top{margin-bottom:8px;font-size:13px;color:var(--accent)}.metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.metrics b{display:block;font-size:18px}
+.playback{border-top:1px solid var(--rule);padding:13px 20px 14px}.controls{gap:13px}
+#play{background:#19191b;color:#fff;border:0;min-width:88px;height:36px;font-weight:600}
+#play:hover{background:#000000}#seek{flex:1;min-width:80px;height:24px;margin:0}
+#time{font:600 16px ui-monospace,monospace;white-space:nowrap}.duration{color:var(--sub);font-size:12px}
+.events{gap:7px;flex-wrap:wrap;margin-top:11px}.events button{font-size:12px;padding:4px 9px;border:0;background:#f6f7f8;color:#5b5c60}
+.events button:hover{background:#e7f5ff}.events .accent{background:#e7f5ff;color:#19191b}
+#phase{margin-left:auto;font-size:13px;color:var(--accent);font-weight:600}
+.tablehead{margin:21px 1px 10px}.digits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.card{padding:14px 15px 10px;border-top:3px solid var(--color)}
+.card h3{color:var(--color);font-size:16px}.card .top{margin-bottom:10px}
+.row{display:grid;grid-template-columns:1.1fr 1.16fr 1fr 1fr .9fr;gap:4px;align-items:center;text-align:right}
+.row>:first-child{text-align:left}.row>:nth-child(2){text-align:center}
+button.row{width:100%;background:none;border:none;border-radius:6px;padding:7px 5px;font-size:13px}
+.row.head{font-size:11px;color:var(--sub);padding:4px 5px 7px;border-bottom:1px solid #f6f7f8}
+.row .state{color:var(--sub);font-size:12px}.row b{color:var(--color)}
+button.row[aria-pressed=true],button.row:hover{background:#e7f5ff}
+.bar{display:block;position:relative;height:4px;border-radius:3px;background:#e0e2e5;margin:3px 0 0 auto}
+.bar i{display:block;height:100%;background:var(--color);border-radius:3px}.bar:after{content:"";position:absolute;top:-1px;height:6px;width:1px;left:39.1%;background:#19191b}
+.summary{padding:7px 20px 14px}.scroll{overflow-x:auto}table{width:100%;font-size:13px;border-collapse:collapse;white-space:nowrap}
+th,td{padding:10px;text-align:right;border-bottom:1px solid #e0e2e5}th{color:var(--sub);font-size:12px;font-weight:500}
+th:first-child,td:first-child{text-align:left}td:first-child{color:var(--color);font-weight:600}
+tbody tr:last-child td{border-bottom:0}.summary p,footer{font-size:12px;margin-top:10px;line-height:1.8}footer{margin:14px 2px 0}
+@media(max-width:1050px){main{padding:20px 16px}.work{grid-template-columns:minmax(0,1fr) 252px}.plot,.monitor{padding:14px}.card{padding:12px 8px}.row{gap:2px}.duration{display:none}.note{margin-left:0}}
+@media(max-width:920px){.digits{grid-template-columns:1fr}.work{grid-template-columns:1fr}.monitor{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-left:none;border-top:1px solid var(--rule);border-radius:0}.monitor>.top{display:none}.monitor .mini{gap:6px;flex-wrap:wrap;padding:0}.monitor b{font-size:18px}.mini strong{min-width:0}.mini span:last-child{width:100%;font-size:12px}.feedback{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:8px;margin:0}.feedback .top{margin-bottom:0}.metrics{flex:auto;max-width:390px}.card{padding:15px}.toolbar .switch button{padding:5px 9px}#phase{margin:0}.group{gap:6px}.events{gap:5px}.line{gap:6px}}
+@media(max-width:580px){main{padding:16px 10px}h1{font-size:22px}.mark{height:39px;width:39px}.badges{font-size:12px}.plot,.monitor,.playback,.summary{padding:12px}.toolbar .switch{width:100%;justify-content:space-between}.toolbar .switch button{flex:1;padding:5px 6px}.plot .top{gap:7px}.plot h2{font-size:15px}.plot .switch button{padding:4px 8px}.legend{gap:12px}#chart{height:205px}.controls{gap:8px;flex-wrap:wrap}#seek{order:3;flex-basis:100%}#speed{margin-left:auto}.feedback .top{display:block}.feedback .top span{display:block}.metrics{gap:5px}.metrics small{font-size:11px}.monitor .mini{display:grid;grid-template-columns:auto 1fr}.mini span:last-child{grid-column:1/-1}.dot{width:7px;height:7px}.monitor b{font-size:17px}.mini strong{font-size:12px}.tablehead{gap:4px}.events{gap:5px}.events button{padding:5px 7px}.summary p{line-height:1.6}}
+.m2 b,.m2 strong,.m2 h3,td.m2,.m2 td:first-child{color:var(--ink)}
+.m2 .dot,.m2 .bar i,.m2 i{background:var(--color)}
+.m2 .state{color:var(--ink)}
+h1,h2,.mini b,.card h3{font-weight:600}
+.legend i{width:17px;height:3px}.legend .m1 i{background:none;border-top:2px dashed #111;border-radius:0}
+#play{min-width:100px}#scene{max-width:100%}
+.card .top{gap:6px}.card .top small{font-size:11px}
+.monitor .mini span:last-child{white-space:nowrap}.note{margin-left:0}
+.feedback .top,.monitor .top{gap:6px}
+#speed{min-width:69px}
+th,td{padding:10px 8px}
+@media(max-width:1020px){.card h3{font-size:14px}.monitor .mini{gap:5px}.mini strong{min-width:auto}.mini span:last-child{font-size:12px}.feedback .top{font-size:12px}}
+@media(max-width:580px){
+  .badges{font-size:12px}.switch button{font-size:12px}.toolbar .switch button{padding:6px}
+  .plot .line{width:100%;justify-content:space-between}.line .legend{gap:8px}
+  .feedback{flex-wrap:wrap;gap:5px}.feedback .top{display:flex;flex-basis:100%}
+  .monitor .mini{display:flex;gap:5px}.monitor .mini span:last-child{white-space:normal;font-size:11px}
+  .row.head{font-size:10px}.card{padding:12px}.card h3{font-size:15px}
+  .metrics{grid-template-columns:1.2fr 1fr 1fr}
+  .toolbar .group{width:100%}.toolbar select{flex:1}
+  .events{gap:6px}.events button{padding:5px 7px}
+  #phase{width:100%;margin-top:3px}.tablehead{margin-top:16px}
+  .summary th:first-child,.summary td:first-child{position:sticky;left:0;background:#fff}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="group"><div class="mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3"><path d="M8 23L4 17M11 23V9M16 23V5M21 23V8M26 22V13"/><path d="M13 27H23" stroke="#c1e7ff"/></svg></div>
+<div><div class="kicker">HandSim</div><h1>Fingertip contact control</h1></div></div>
+<div class="badges"><span class="tag">Synthetic data</span>20 paired scenes · 50 Hz</div>
+</header>
+<div class="toolbar">
+<div class="group"><div class="switch" id="condition" aria-label="Condition"><button data-value="disturbed">Gap steps</button><button data-value="steady">Steady</button></div>
+<label for="scene">Scene</label><select id="scene"></select></div>
+<div class="switch" id="finger" aria-label="Selected finger"></div>
+</div>
+<section class="panel">
+<div class="work">
+<div class="plot">
+<div class="top"><div class="line"><h2 id="plotTitle">Index · Fingertip signal</h2><div class="legend"><span class="m0"><i></i>M0</span><span class="m1"><i></i>M1</span><span class="m2"><i></i>M2</span></div></div>
+<div class="switch" id="signal" aria-label="Chart signal"><button data-value="2">ADC</button><button data-value="1">Command ‰</button></div></div>
+<svg id="chart" role="img" aria-label="Three controller traces, drag to seek"></svg>
+<div class="note" id="plotNote"></div></div>
+<aside class="monitor">
+<div class="top"><h2 id="readout">Index · Current</h2><small>ADC / Command</small></div>
+<div class="mini m0"><strong><i class="dot"></i>M0</strong><b></b><span></span></div>
+<div class="mini m1"><strong><i class="dot"></i>M1</strong><b></b><span></span></div>
+<div class="mini m2"><strong><i class="dot"></i>M2</strong><b></b><span></span></div>
+<div class="feedback"><div class="top"><strong>M2 feedback</strong><span id="status"></span></div>
+<div class="metrics"><div><small>Filtered ADC</small><b id="filtered"></b></div><div><small>Error</small><b id="error"></b></div><div><small>Step</small><b id="change"></b></div></div></div>
+</aside></div>
+<div class="playback">
+<div class="controls"><button id="play">Play from start</button><output id="time"></output><span class="duration">/ 12.98 s</span>
+<input id="seek" type="range" min="0" max="649" step="1" aria-label="Time">
+<select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+<div class="events" id="events"></div>
+</div></section>
+<div class="tablehead"><h2>Finger telemetry</h2><small id="rotation"></small></div>
+<div class="digits" id="digits"></div>
+<div class="tablehead"><h2>Hold interval</h2><small id="scope"></small></div>
+<section class="panel summary"><div class="scroll">
+<table><thead><tr><th>Controller</th><th>Mean absolute error / ADC</th><th>In band</th><th>Mean time below 300 ADC</th><th>Returns</th><th>Mean variation</th><th>Rate / travel clips</th></tr></thead><tbody id="results"></tbody></table>
+</div><p class="muted">The target band is 388–412 ADC counts. Each gap change opens one observation interval per finger. A return requires ten consecutive raw samples in band before the next change or release. Only M2 regulates the signal. Variation sums the absolute changes in command.</p></section>
+<footer>All values are simulated. The 13 s cycle ends with a sample at 12.98 s. Shaft angles are relative to the open position. The model omits gravity and slip, so these results cannot establish force or grasp retention.</footer>
+</main>
+<script id="dataset" type="application/json">__PAYLOAD__</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const {meta,scenes} = JSON.parse($('dataset').textContent);
+const modes = ['M0','M1','M2'], names = ['Fixed closure','Contact stop','Contact maintenance'];
+const fingers = ['Thumb','Index','Middle','Ring','Little'], states = ['Open','Closing','Contact','Hold','Release','Fault'];
+const colors = ['#747477','#000000','#5eb1e9'];
+const last = meta.duration_ms / meta.tick_ms - 1;
+const sign = v => (v > 0 ? '+' : '') + v;
+let condition = 'disturbed', cycle = 0, finger = 1, signal = 2, frame = 170;
+let playing = false, preview = true, token, position, previous, graph;
+const current = () => scenes[condition][cycle];
+const choice = (id, active) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.value === String(active))));
+function button(parent, label, action, value) {
+  const b = document.createElement('button'); b.textContent = label; b.onclick = action;
+  if (value !== undefined) b.dataset.value = value;
+  $(parent).append(b); return b;
+}
+scenes.steady.forEach((_,i)=>{
+  const offset = meta.offsets[i%meta.offsets.length], rigidity = meta.stiffness[Math.floor(i/meta.offsets.length)];
+  $('scene').add(new Option(String(i+1).padStart(2,'0')+'  ·  '+sign(offset)+' mm  /  '+rigidity.toFixed(2)+' N/mm', i));
+});
+fingers.forEach((name,i)=>button('finger',name,()=>selectFinger(i),i));
+const rows = modes.map((mode,m)=>{
+  const card = document.createElement('section'); card.className = 'panel card m'+m;
+  card.innerHTML = '<div class="top"><h3>'+mode+' '+names[m]+'</h3><small></small></div><div class="row head"><span>Finger</span><span>State</span><span>Raw ADC</span><span>Cmd ‰</span><span>Shaft</span></div>';
+  $('digits').append(card);
+  return fingers.map((name,i)=>{
+    const b=document.createElement('button'); b.className='row';
+    b.innerHTML='<span>'+name+'</span><span class="state"></span><span><b></b><span class="bar"><i></i></span></span><span></span><span></span>';
+    b.onclick=()=>selectFinger(i); card.append(b); return b;
+  });
+});
+function draw(){
+  const svg=$('chart'), w=svg.clientWidth, h=svg.clientHeight;
+  if(w<100) return;
+  const left=36, right=w-16, top=29, bottom=h-26, max=signal===2?800:600;
+  const x=i=>left+(right-left)*i/last, y=v=>bottom-(bottom-top)*v/max;
+  graph={x,y,left,right};
+  let markup='';
+  function line(x1,y1,x2,y2,c,d=''){markup+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-dasharray="'+d+'"/>'}
+  function text(x0,y0,s,c='#5b5c60',align='middle'){markup+='<text x="'+x0+'" y="'+y0+'" fill="'+c+'" font-size="11" text-anchor="'+align+'">'+s+'</text>'}
+  const rect=(a,b,fill)=>{markup+='<rect x="'+x(a/meta.tick_ms)+'" y="'+top+'" width="'+(x(b/meta.tick_ms)-x(a/meta.tick_ms))+'" height="'+(bottom-top)+'" fill="'+fill+'"/>'};
+  rect(meta.hold_ms,meta.release_ms,'#f6f7f8');
+  if(condition==='disturbed') meta.pulses.forEach(([a,b,v])=>{
+    rect(a,b,v>0?'#e1f2fe':'#e8f6ff'); text(x((a+b)/(2*meta.tick_ms)),18,sign(v)+(w>460?' mm':''));
+  });
+  if(w>440){text(x(meta.hold_ms/meta.tick_ms),18,'Hold');text(x(meta.release_ms/meta.tick_ms),18,'Release')}
+  for(let n=0;n<=max;n+=200){line(left,y(n),right,y(n),'#e0e2e5');text(left-6,y(n)+4,n,'#5b5c60','end')}
+  for(const n of (w>500?[0,2,4,6,8,10,12]:[0,3,6,9,12])){
+    text(x(n*1000/meta.tick_ms),bottom+19,n+' s');line(x(n*1000/meta.tick_ms),top,x(n*1000/meta.tick_ms),bottom,'#e0e2e5','2 4');
+  }
+  if(signal===2){
+    markup+='<rect x="'+left+'" y="'+y(meta.target+meta.deadband)+'" width="'+(right-left)+'" height="'+(y(0)-y(2*meta.deadband))+'" fill="#b8e3ff" opacity=".8"/>';
+    line(left,y(meta.target),right,y(meta.target),'#303135','5 4');
+    line(left,y(300),right,y(300),'#747477','4 4');
+  }
+  modes.forEach((m,j)=>{
+    const pts=current()[m].digits[finger].map((s,i)=>x(i).toFixed(2)+','+y(s[signal]).toFixed(2)).join(' ');
+    markup+='<polyline points="'+pts+'" fill="none" stroke="'+colors[j]+'" stroke-width="'+(j===2?2.8:1.8)+'" stroke-linejoin="round" '+(j===1?'stroke-dasharray="5 3"':'')+'/>';
+  });
+  markup+='<line id="cursor" y1="'+top+'" y2="'+bottom+'" stroke="#19191b" stroke-width="1.5"/>';
+  colors.forEach((color,i)=>markup+='<circle id="dot'+i+'" r="4.1" fill="'+color+'" stroke="white" stroke-width="1.5"/>');
+  svg.innerHTML=markup;
+  $('plotNote').textContent = (signal===2?'Target 400 ± 12 ADC · Contact threshold 300':'Command range 0–600‰')+' · Drag to seek';
+  marker();
+}
+function marker(){
+  if(!graph) return;
+  const x=graph.x(frame); $('cursor').setAttribute('x1',x);$('cursor').setAttribute('x2',x);
+  modes.forEach((mode,j)=>{const dot=$('dot'+j);dot.setAttribute('cx',x);dot.setAttribute('cy',graph.y(current()[mode].digits[finger][frame][signal]))});
+}
+const mini=Array.from(document.querySelectorAll('.mini'));
+function render(n){
+  frame=Math.max(0,Math.min(last,n));$('seek').value=frame;
+  const ms=frame*meta.tick_ms;
+  $('time').textContent=(ms/1000).toFixed(2)+' s';$('seek').setAttribute('aria-valuetext',$('time').textContent);
+  const pulse=condition==='disturbed'&&meta.pulses.find(([a,b])=>ms>=a&&ms<b);
+  $('phase').textContent=ms<meta.hold_ms?'Approach and contact':ms>=meta.release_ms?'Release':pulse?'Hold · gap '+sign(pulse[2])+' mm':'Hold · nominal gap';
+  $('rotation').textContent='Thumb rotation '+current().M2.rotation[frame].toFixed(1)+'°';
+  modes.forEach((m,j)=>{
+    const panel=current()[m];
+    panel.digits.forEach((samples,f)=>{
+      const [state,cmd,adc,angle]=samples[frame], row=rows[j][f];
+      row.children[1].textContent=states[state];row.querySelector('b').textContent=adc;
+      row.querySelector('i').style.width=(100*adc/1023)+'%';row.children[3].textContent=cmd;
+      row.children[4].textContent=angle.toFixed(1)+'°';
+      if(f!==finger) return;
+      mini[j].querySelector('b').textContent=adc;mini[j].lastChild.textContent=states[state]+' · '+cmd+'‰';
+    });
+  });
+  const samples=current().M2.digits[finger], [,cmd,,,filtered,error,limited,sat]=samples[frame];
+  const active=filtered!==undefined, change=cmd-samples[Math.max(0,frame-1)][1];
+  $('status').textContent=!active?'Inactive':sat?'Travel limit':limited?'Rate limit':samples[frame][0]===2?'Contact':change>0?'Tightening':change<0?'Backing off':'In deadband';
+  $('filtered').textContent=active?filtered:'—';$('error').textContent=active?sign(error):'—';$('change').textContent=active?sign(change)+'‰':'—';
+  marker();
+}
+function events(){
+  $('events').replaceChildren();
+  const jump=(label,ms,accent=false)=>{const b=button('events',label,()=>pause(Math.round(ms/meta.tick_ms)));if(accent)b.className='accent'};
+  jump('Start',0);jump(fingers[finger]+' contact',current().M2.metrics[finger].contact_confirm_ms);jump('Hold',meta.hold_ms);
+  if(condition==='disturbed')meta.pulses.forEach(([a,b,v],i)=>{jump('Gap '+sign(v)+' mm',a,true);jump('Restore '+(i+1),b)});
+  jump('Release',meta.release_ms);
+  const label=document.createElement('span');label.id='phase';$('events').append(label);
+}
+function refresh(){
+  choice('condition',condition);choice('finger',finger);choice('signal',signal);
+  $('plotTitle').textContent=fingers[finger]+(signal===2?' · Fingertip signal':' · Closure');
+  $('readout').textContent=fingers[finger]+' · Current';
+  rows.forEach((group,j)=>{
+    group.forEach((row,i)=>row.setAttribute('aria-pressed',String(finger===i)));
+    const r=current()[modes[j]].metrics[finger];
+    group[0].parentNode.querySelector('small').textContent=j===0?'Fixed 600‰':fingers[finger]+' · '+r.contact_confirm_ms+' ms';
+  });
+  $('scope').textContent=(condition==='steady'?'Steady':'Gap steps')+' · All 20 scenes × 5 fingers · 1.40–11.40 s';
+  $('results').innerHTML=modes.map((m,j)=>{
+    const r=meta.stats[condition][m];
+    return '<tr class="m'+j+'"><td>'+m+' '+names[j]+'</td><td>'+r.mae_adc.toFixed(2)+'</td><td>'+r.in_band_pct.toFixed(2)+'%</td><td>'+r.below_300_ms+' ms</td><td>'+(r.recovery_opportunities?r.recovered+' / '+r.recovery_opportunities:'—')+'</td><td>'+r.variation_permille.toFixed(1)+'‰</td><td>'+(j===2?r.rate_limited_ticks+' / '+r.saturated_ticks:'—')+'</td></tr>';
+  }).join('');
+  events();draw();render(frame);
+}
+function selectFinger(i){finger=i;refresh()}
+$('scene').onchange=()=>{cycle=Number($('scene').value);refresh()};
+$('condition').querySelectorAll('button').forEach(b=>b.onclick=()=>{condition=b.dataset.value;refresh()});
+$('signal').querySelectorAll('button').forEach(b=>b.onclick=()=>{signal=Number(b.dataset.value);refresh()});
+function pause(i){
+  cancelAnimationFrame(token);playing=preview=false;render(i);
+  $('play').textContent=frame===last?'↻ Replay':'▶ Play';
+}
+function tick(now){
+  position+=Math.max(0,now-previous)*Number($('speed').value)/meta.tick_ms;previous=now;
+  if(position>=last)return pause(last);
+  if(Math.floor(position)!==frame)render(Math.floor(position));
+  token=requestAnimationFrame(tick);
+}
+$('play').onclick=()=>{
+  if(playing)return pause(frame);
+  if(frame===last||preview)render(0);
+  playing=true;preview=false;position=frame;previous=performance.now();$('play').textContent='Ⅱ Pause';
+  token=requestAnimationFrame(tick);
+};
+$('seek').oninput=()=>pause(Number($('seek').value));
+function scrub(event){
+  const x=event.clientX-$('chart').getBoundingClientRect().left;
+  pause(Math.round((x-graph.left)*last/(graph.right-graph.left)));
+}
+$('chart').onpointerdown=e=>{$('chart').setPointerCapture(e.pointerId);scrub(e)};
+$('chart').onpointermove=e=>{if($('chart').hasPointerCapture(e.pointerId))scrub(e)};
+window.addEventListener('keydown',e=>{
+  if(e.target.closest('button,input,select')||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key===' '){e.preventDefault();$('play').click()}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();pause(frame+(e.key==='ArrowLeft'?-1:1))}
+});
+refresh();window.addEventListener('resize',draw);
+</script>
+</body></html>

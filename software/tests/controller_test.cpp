@@ -1,6 +1,7 @@
 #include "../firmware/finger_controller.h"
 #include <cstdio>
 #include <cstdlib>
+#include <initializer_list>
 #include <stdint.h>
 
 using namespace hand;
@@ -151,10 +152,115 @@ static void repeat_cycles() {
     }
 }
 
+// Approach without contact for n ticks, then use exactly three threshold samples.
+static int confirm_m2(Rig& r, int n = 10, int adc = 400) {
+    for (int i = 0; i < n + 3; ++i) {
+        const Sample s = r.tick(i < n ? 0 : adc, i ? Command::None : Command::Close);
+        CHECK(s.state == (i == n + 2 ? State::Contact : State::Approach));
+    }
+    CHECK(r.last == (n + 2) * 10);
+    CHECK(r.controller.feedback().filtered_adc == adc);
+    return r.last;
+}
+
+static void m2_deadband_and_direction() {
+    Rig lower(Mode::M2), upper(Mode::M2);
+    const int anchor = confirm_m2(lower, 10, 388);
+    CHECK(confirm_m2(upper, 10, 412) == anchor);
+    for (int i = 0; i < 500; ++i) {
+        CHECK(lower.tick(388).command == anchor);
+        CHECK(upper.tick(412).command == anchor);
+    }
+    CHECK(lower.tick(384).command == anchor + 1);
+    CHECK(upper.tick(416).command == anchor - 1);
+    CHECK(lower.controller.feedback().error == 13);
+    CHECK(upper.controller.feedback().error == -13);
+}
+
+static void m2_filter_and_rate() {
+    Rig r(Mode::M2);
+    const int anchor = confirm_m2(r);
+    CHECK(r.tick(0, Command::None, 19).state == State::Contact);
+    CHECK(r.controller.feedback().filtered_adc == 400 && r.last == anchor);
+    CHECK(r.tick(0, Command::None, 1).command == anchor + 3);
+    CHECK(r.controller.feedback().filtered_adc == 300);
+    CHECK(!r.controller.feedback().rate_limited);  // exactly three requested
+    CHECK(r.tick(0, Command::Close, 100).command == anchor + 6);
+    CHECK(r.controller.feedback().filtered_adc == 225);
+    CHECK(r.controller.feedback().rate_limited);  // six requested, three applied
+    CHECK(r.tick(0, Command::None, 101).fault == Fault::Timeout);
+    CHECK(r.last == anchor + 6 && r.controller.feedback().filtered_adc == -1);
+}
+
+static void m2_clamps_and_reversal() {
+    Rig r(Mode::M2);
+    const int anchor = confirm_m2(r);
+    for (int adc : {0, 799}) {
+        for (int i = 0; i < 100; ++i) {
+            const int before = r.last;
+            CHECK(r.tick(adc).state == State::Hold);
+            CHECK(std::abs(r.last - before) <= 3 && std::abs(r.last - anchor) <= 70);
+        }
+        CHECK(r.last == anchor + (adc == 0 ? 70 : -70));
+        CHECK(r.controller.feedback().saturated);
+    }
+    for (int i = 0; i < 5; ++i) r.tick(0);
+    CHECK(r.last > anchor - 70 && !r.controller.feedback().saturated);
+    Rig low(Mode::M2), high(Mode::M2);
+    confirm_m2(low, 0);
+    confirm_m2(high, 58);
+    for (int i = 0; i < 100; ++i) {
+        CHECK(low.tick(799).command == 20);
+        CHECK(high.tick(0).command == 600);
+    }
+    CHECK(low.controller.feedback().saturated && high.controller.feedback().saturated);
+}
+
+static void m2_release_and_rearm() {
+    Rig r(Mode::M2);
+    for (int i = 0; i < 10; ++i) {
+        const int anchor = confirm_m2(r, i + 4, 400);
+        CHECK(r.tick(200).command == anchor + 2);
+        CHECK(r.tick(0, Command::Open).command == anchor - 8);
+        CHECK(r.controller.feedback().filtered_adc == -1);
+        while (r.last) {
+            const int prev = r.last;
+            const Sample s = r.tick(0, Command::Close);
+            CHECK(s.command == (prev > 10 ? prev - 10 : 0));
+            CHECK(s.state == (s.command ? State::Release : State::Open));
+        }
+    }
+}
+
+static void m2_faults_bypass_filter() {
+    for (int adc : {-1, 800, 1023, 1024}) {
+        Rig r(Mode::M2);
+        confirm_m2(r);
+        const int before = r.tick(0).command;
+        const Fault fault = (adc < 0 || adc > 1023) ? Fault::Sensor : Fault::Overload;
+        CHECK(r.tick(adc, Command::None, 1).fault == fault && r.last == before);
+        CHECK(r.tick(0, Command::Stop).fault == fault);
+        CHECK(r.tick(300, Command::Reset).fault == fault);
+        CHECK(r.tick(299, Command::Reset).state == State::Release && r.last == before);
+        CHECK(r.tick().command == before - 10);
+    }
+    Rig r(Mode::M2);
+    confirm_m2(r);
+    CHECK(r.tick(0, Command::Stop).fault == Fault::Stop);
+    CHECK(r.tick(0, Command::Close).fault == Fault::Stop);
+    Rig missing(Mode::M2);
+    for (int i = 0; i < 62; ++i) {
+        CHECK(missing.tick(299, i ? Command::None : Command::Close).fault == Fault::None);
+    }
+    CHECK(missing.tick(299).fault == Fault::NoContact && missing.last == 600);
+}
+
 int main() {
     void (*tests[])() = {fixed_closure, persistent_contact, missing_contact,
                          sensor_limits, stop_and_recover, clock_wrap_and_watchdog,
-                         stop_between_ticks, timeout_recovery, repeat_cycles};
+                         stop_between_ticks, timeout_recovery, repeat_cycles,
+                         m2_deadband_and_direction, m2_filter_and_rate, m2_clamps_and_reversal,
+                         m2_release_and_rearm, m2_faults_bypass_filter};
     for (auto test : tests) test();
     std::printf("%zu controller tests passed\n", sizeof(tests) / sizeof(tests[0]));
 }

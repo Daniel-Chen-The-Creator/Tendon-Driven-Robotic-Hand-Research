@@ -13,7 +13,14 @@ constexpr int kContact = 300;
 constexpr int kOverload = 800;
 constexpr uint8_t kPersistence = 3;
 
-enum class Mode : uint8_t { M0, M1 };
+// M2 simulation settings. The outer loop commands a bounded change per tick.
+constexpr int kTarget = 400;
+constexpr int kDeadband = 12;
+constexpr int kCountsPerStep = 32;
+constexpr int kHoldRate = 3;
+constexpr int kTrimLimit = 70;
+
+enum class Mode : uint8_t { M0, M1, M2 };
 enum class Command : uint8_t { None, Close, Open, Stop, Reset };
 enum class State : uint8_t { Open, Approach, Contact, Hold, Release, Fault };
 enum class Fault : uint8_t { None, Stop, Sensor, Overload, Timeout, NoContact };
@@ -24,9 +31,17 @@ struct Sample {
     int command;  // requested closure, not measured finger position
 };
 
+struct Feedback {
+    int filtered_adc = -1;  // inactive outside M2 CONTACT/HOLD
+    int error = 0;
+    bool rate_limited = false;
+    bool saturated = false;
+};
+
 class Controller {
 public:
     explicit Controller(Mode mode) : mode_(mode) {}
+    const Feedback& feedback() const { return feedback_; }
 
     // One fresh ADC reading per call. No sleeping, PWM, allocation or serial I/O.
     Sample step(uint32_t now_ms, int adc, Command cmd = Command::None) {
@@ -64,7 +79,11 @@ public:
                 approach(adc);
                 break;
             case State::Contact:
-                out_.state = State::Hold;  // latched even if the signal drops
+                out_.state = State::Hold;
+                if (mode_ == Mode::M2) maintain(adc);
+                break;
+            case State::Hold:
+                if (mode_ == Mode::M2) maintain(adc);
                 break;
             case State::Release:
                 out_.command = (out_.command > kStep) ? out_.command - kStep : 0;
@@ -78,10 +97,16 @@ public:
 
 private:
     void approach(int adc) {
-        if (mode_ == Mode::M1) {
+        if (mode_ != Mode::M0) {
             above_ = adc >= kContact ? above_ + 1 : 0;
             if (above_ >= kPersistence) {
                 out_.state = State::Contact;
+                if (mode_ == Mode::M2) {
+                    anchor_ = out_.command;
+                    filtered_q4_ = adc * 16;
+                    feedback_.filtered_adc = adc;
+                    feedback_.error = kTarget - adc;
+                }
                 return;  // do not tighten on the confirming sample
             }
             // Allow three readings at the limit before declaring missing contact.
@@ -97,11 +122,31 @@ private:
         }
     }
 
+    void maintain(int adc) {
+        // EWMA alpha = 1/4 with four fractional bits. Use a wide intermediate.
+        filtered_q4_ = (3L * filtered_q4_ + 16L * adc + 2) / 4;
+        feedback_.filtered_adc = (filtered_q4_ + 8) / 16;
+        const int error = kTarget - feedback_.filtered_adc;
+        feedback_.error = error;
+        const int excess = (error < 0 ? -error : error) - kDeadband;
+        const int requested = excess > 0 ? (excess + kCountsPerStep - 1) / kCountsPerStep : 0;
+        feedback_.rate_limited = requested > kHoldRate;
+        const int step = feedback_.rate_limited ? kHoldRate : requested;
+        const int next = out_.command + (error < 0 ? -step : step);
+        // Never integrate beyond the contact-relative window or the hard stops.
+        const int low = anchor_ - kTrimLimit < 2 * kStep ? 2 * kStep : anchor_ - kTrimLimit;
+        const int high = anchor_ + kTrimLimit > kMaxClosure ? kMaxClosure : anchor_ + kTrimLimit;
+        out_.command = next < low ? low : (next > high ? high : next);
+        feedback_.saturated = next != out_.command;
+    }
+
     void request_release() {
+        feedback_ = Feedback{};
         out_.state = out_.command ? State::Release : State::Open;
     }
 
     Sample fail(Fault fault) {
+        feedback_ = Feedback{};
         out_.state = State::Fault;
         out_.fault = fault;
         return out_;  // freeze request; a software latch cannot disconnect power
@@ -112,6 +157,8 @@ private:
     uint32_t last_ms_ = 0;
     bool started_ = false;
     uint8_t above_ = 0, at_limit_ = 0;
+    Feedback feedback_;
+    int anchor_ = 0, filtered_q4_ = 0;
 };
 
 }  // namespace hand

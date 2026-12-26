@@ -1,0 +1,140 @@
+{
+  "source": "synthetic",
+  "profile": "nano-mg90s-fsr402-v1",
+  "tick_ms": 20,
+  "duration_ms": 13000,
+  "hold_ms": 1400,
+  "release_ms": 11400,
+  "target": 400,
+  "deadband": 12,
+  "counts_per_step": 32,
+  "rate": 3,
+  "trim": 70,
+  "pulses": [
+    [
+      3200,
+      5200,
+      0.65
+    ],
+    [
+      7000,
+      9000,
+      -0.55
+    ]
+  ],
+  "offsets": [
+    -0.4,
+    -0.2,
+    0,
+    0.2,
+    0.4
+  ],
+  "stiffness": [
+    0.6,
+    0.7,
+    0.8,
+    0.9
+  ],
+  "stats": {
+    "steady": {
+      "M0": {
+        "finger_cycles": 100,
+        "mae_adc": 246.74,
+        "in_band_pct": 0.0,
+        "below_300_ms": 0,
+        "variation_permille": 0,
+        "min_adc": 542,
+        "max_adc": 734,
+        "max_tail_variation_permille": 0,
+        "rate_limited_ticks": 0,
+        "saturated_ticks": 0,
+        "recovery_opportunities": 0,
+        "recovered": 0,
+        "recovery_median_ms": null,
+        "recovery_max_ms": null
+      },
+      "M1": {
+        "finger_cycles": 100,
+        "mae_adc": 15.122,
+        "in_band_pct": 45.4,
+        "below_300_ms": 0,
+        "variation_permille": 0,
+        "min_adc": 390,
+        "max_adc": 441,
+        "max_tail_variation_permille": 0,
+        "rate_limited_ticks": 0,
+        "saturated_ticks": 0,
+        "recovery_opportunities": 0,
+        "recovered": 0,
+        "recovery_median_ms": null,
+        "recovery_max_ms": null
+      },
+      "M2": {
+        "finger_cycles": 100,
+        "mae_adc": 6.532,
+        "in_band_pct": 97.0,
+        "below_300_ms": 0,
+        "variation_permille": 0,
+        "min_adc": 395,
+        "max_adc": 414,
+        "max_tail_variation_permille": 0,
+        "rate_limited_ticks": 0,
+        "saturated_ticks": 0,
+        "recovery_opportunities": 0,
+        "recovered": 0,
+        "recovery_median_ms": null,
+        "recovery_max_ms": null
+      }
+    },
+    "disturbed": {
+      "M0": {
+        "finger_cycles": 100,
+        "mae_adc": 245.062,
+        "in_band_pct": 0.0,
+        "below_300_ms": 0,
+        "variation_permille": 0,
+        "min_adc": 471,
+        "max_adc": 746,
+        "max_tail_variation_permille": 0,
+        "rate_limited_ticks": 0,
+        "saturated_ticks": 0,
+        "recovery_opportunities": 400,
+        "recovered": 0,
+        "recovery_median_ms": null,
+        "recovery_max_ms": null
+      },
+      "M1": {
+        "finger_cycles": 100,
+        "mae_adc": 52.991,
+        "in_band_pct": 27.24,
+        "below_300_ms": 1948,
+        "variation_permille": 0,
+        "min_adc": 223,
+        "max_adc": 519,
+        "max_tail_variation_permille": 0,
+        "rate_limited_ticks": 0,
+        "saturated_ticks": 0,
+        "recovery_opportunities": 400,
+        "recovered": 72,
+        "recovery_median_ms": 0.0,
+        "recovery_max_ms": 0
+      },
+      "M2": {
+        "finger_cycles": 100,
+        "mae_adc": 14.298,
+        "in_band_pct": 79.932,
+        "below_300_ms": 209,
+        "variation_permille": 166.74,
+        "min_adc": 165,
+        "max_adc": 497,
+        "max_tail_variation_permille": 0,
+        "rate_limited_ticks": 494,
+        "saturated_ticks": 0,
+        "recovery_opportunities": 400,
+        "recovered": 400,
+        "recovery_median_ms": 500.0,
+        "recovery_max_ms": 780
+      }
+    }
+  }
+}

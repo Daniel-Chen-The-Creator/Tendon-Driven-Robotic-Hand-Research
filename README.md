@@ -1,9 +1,27 @@
 # Five-Finger Tendon-Driven Robotic Hand
 
-### Independent Robotics Research Project | 20-Week Development Plan
+An independent study of fingertip feedback in a five-finger tendon-driven hand.
 
-**Status:** In Development  
-**Focus:** Robotics, Embedded Systems, Feedback Control, Experimental Research
+[Simulation methods](software/README.md) · [Interactive replay](results/simulation/comparison/replay.html) · [Paired results](results/simulation/comparison/paired.csv)
+
+## Simulation results
+
+The offline study compares three controllers across 20 matched combinations of contact stiffness and gap, each with and without two prescribed gap changes. Under disturbance, bounded feedback reduced mean absolute error relative to contact stop in all 20 scenes. The comparison uses an ADC target of 400 counts and a 10 s common hold interval.
+
+| Controller | Steady MAE (counts) | Disturbed MAE (counts) | Disturbed time in band | Disturbed minimum (counts) |
+|---|---:|---:|---:|---:|
+| M0 · Fixed closure | 246.74 | 245.06 | 0.00% | 471 |
+| M1 · Contact stop | 15.12 | 52.99 | 27.24% | 223 |
+| M2 · Contact maintenance | 6.53 | 14.30 | 79.93% | 165 |
+
+M2 spent less time below 300 counts than M1 and reached a lower transient minimum. Only M2 regulates the target. The data are synthetic, and the model cannot measure unsupported retention or calibrated fingertip force.
+
+Download the replay HTML and open it locally to inspect individual fingers, gap changes, contact times and controller commands. Rebuild and audit the data from the repository root with Python 3.9+ and a C++11 compiler.
+
+```sh
+python3 software/run.py
+python3 software/check_results.py
+```
 
 ## Project Overview
 
@@ -79,4 +97,4 @@ This project's intended independent contributions focus on sensor integration, f
 
 ## Research Status
 
-This project is currently in the development stage. Experimental results and performance claims will be published only after testing and validation.
+The offline comparison is reproducible from the supplied code and model profile. Hardware calibration and controlled grasp experiments remain open.

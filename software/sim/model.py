@@ -71,14 +71,14 @@ class Finger:
         self.channel = channel
         self.cycle = cycle
 
-    def read(self, ms: int):
+    def read(self, ms: int, gap_delta_mm: float = 0.0):
         radius = FIX["effective_radius_mm"]
         travel = max(0.0, radius * math.radians(self.servo.angle) - FIX["slack_mm"])
-        tip_load = max(0.0, travel - self.gap) * self.stiffness
+        tip_load = max(0.0, travel - (self.gap + gap_delta_mm)) * self.stiffness
         tension = tip_load / FIX["tip_to_tendon_force_ratio"] + travel * FIX["return_n_per_mm"]
         load = tension * radius
         resistance = fsr_ohm(tip_load)
-        # Exact same small perturbations for both modes at a given time and finger.
+        # Every mode receives identical jitter for a given time, scene and finger.
         n = FIX["jitter_counts"]
         jitter = (ms // TICK_MS * 7 + self.channel["pwm"] + self.cycle) % (2 * n + 1) - n
         return adc_count(resistance, jitter), load, travel, resistance

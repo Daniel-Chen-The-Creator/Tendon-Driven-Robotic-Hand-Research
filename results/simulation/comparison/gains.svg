@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="570" viewBox="0 0 1100 570" role="img" aria-labelledby="title desc">
+<title id="title">Gain selection for the M2 contact controller</title>
+<desc id="desc">Mean absolute error and missed returns for fourteen controller gains. The selected divisor of 32 has the lowest mean error among settings with no misses.</desc>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Helvetica Neue, Arial, sans-serif" fill="#171719" text-anchor="middle">
+<text x="44" y="48" font-size="29" text-anchor="start" font-weight="600">Gain selection</text>
+<text x="1056" y="48" font-size="15" text-anchor="end">Synthetic gap steps · 20 scenes · 5 fingers per scene</text>
+<rect x="67" y="133.4352" width="30" height="103.56479999999999" fill="#232326"/>
+<text x="82" y="124.43520000000001" font-size="14" >16.2</text>
+<rect x="67" y="421.0" width="30" height="0.0" fill="#232326"/>
+<text x="82" y="412.0" font-size="14" >0</text>
+<text x="82" y="457" font-size="16" >48</text>
+<rect x="139" y="138.74079999999998" width="30" height="98.2592" fill="#232326"/>
+<text x="154" y="129.74079999999998" font-size="14" >15.4</text>
+<rect x="139" y="421.0" width="30" height="0.0" fill="#232326"/>
+<text x="154" y="412.0" font-size="14" >0</text>
+<text x="154" y="457" font-size="16" >40</text>
+<rect x="211" y="140.6288" width="30" height="96.3712" fill="#232326"/>
+<text x="226" y="131.6288" font-size="14" >15.1</text>
+<rect x="211" y="421.0" width="30" height="0.0" fill="#232326"/>
+<text x="226" y="412.0" font-size="14" >0</text>
+<text x="226" y="457" font-size="16" >38</text>
+<rect x="283" y="142.4592" width="30" height="94.5408" fill="#232326"/>
+<text x="298" y="133.4592" font-size="14" >14.8</text>
+<rect x="283" y="421.0" width="30" height="0.0" fill="#232326"/>
+<text x="298" y="412.0" font-size="14" >0</text>
+<text x="298" y="457" font-size="16" >36</text>
+<rect x="355" y="143.9888" width="30" height="93.0112" fill="#232326"/>
+<text x="370" y="134.9888" font-size="14" >14.5</text>
+<rect x="355" y="421.0" width="30" height="0.0" fill="#232326"/>
+<text x="370" y="412.0" font-size="14" >0</text>
+<text x="370" y="457" font-size="16" >34</text>
+<rect x="409" y="105" width="66" height="365" rx="6" fill="#e5f5ff"/>
+<rect x="427" y="145.4928" width="30" height="91.50720000000001" fill="#6dbcf3"/>
+<text x="442" y="136.4928" font-size="14" >14.3</text>
+<rect x="427" y="421.0" width="30" height="0.0" fill="#6dbcf3"/>
+<text x="442" y="412.0" font-size="14" >0</text>
+<text x="442" y="457" font-size="16" font-weight="600">32</text>
+<rect x="499" y="146.7856" width="30" height="90.21440000000001" fill="#232326"/>
+<text x="514" y="137.7856" font-size="14" >14.1</text>
+<rect x="499" y="416.0" width="30" height="5.0" fill="#232326"/>
+<text x="514" y="407.0" font-size="14" >2</text>
+<text x="514" y="457" font-size="16" >30</text>
+<rect x="571" y="148.3664" width="30" height="88.6336" fill="#232326"/>
+<text x="586" y="139.3664" font-size="14" >13.8</text>
+<rect x="571" y="411.0" width="30" height="10.0" fill="#232326"/>
+<text x="586" y="402.0" font-size="14" >4</text>
+<text x="586" y="457" font-size="16" >28</text>
+<rect x="643" y="149.576" width="30" height="87.424" fill="#232326"/>
+<text x="658" y="140.576" font-size="14" >13.7</text>
+<rect x="643" y="403.5" width="30" height="17.5" fill="#232326"/>
+<text x="658" y="394.5" font-size="14" >7</text>
+<text x="658" y="457" font-size="16" >24</text>
+<rect x="715" y="152.968" width="30" height="84.03200000000001" fill="#232326"/>
+<text x="730" y="143.968" font-size="14" >13.1</text>
+<rect x="715" y="366.0" width="30" height="55.0" fill="#232326"/>
+<text x="730" y="357.0" font-size="14" >22</text>
+<text x="730" y="457" font-size="16" >16</text>
+<rect x="787" y="153.9664" width="30" height="83.0336" fill="#232326"/>
+<text x="802" y="144.9664" font-size="14" >13.0</text>
+<rect x="787" y="346.0" width="30" height="75.0" fill="#232326"/>
+<text x="802" y="337.0" font-size="14" >30</text>
+<text x="802" y="457" font-size="16" >12</text>
+<rect x="859" y="152.552" width="30" height="84.44800000000001" fill="#232326"/>
+<text x="874" y="143.552" font-size="14" >13.2</text>
+<rect x="859" y="323.5" width="30" height="97.5" fill="#232326"/>
+<text x="874" y="314.5" font-size="14" >39</text>
+<text x="874" y="457" font-size="16" >8</text>
+<rect x="931" y="150.1136" width="30" height="86.88640000000001" fill="#232326"/>
+<text x="946" y="141.1136" font-size="14" >13.6</text>
+<rect x="931" y="328.5" width="30" height="92.5" fill="#232326"/>
+<text x="946" y="319.5" font-size="14" >37</text>
+<text x="946" y="457" font-size="16" >6</text>
+<rect x="1003" y="146.44" width="30" height="90.56" fill="#232326"/>
+<text x="1018" y="137.44" font-size="14" >14.2</text>
+<rect x="1003" y="311.0" width="30" height="110.0" fill="#232326"/>
+<text x="1018" y="302.0" font-size="14" >44</text>
+<text x="1018" y="457" font-size="16" >4</text>
+<path d="M44 237H1056" stroke="#bbbbbe" fill="none"/>
+<path d="M44 421H1056" stroke="#bbbbbe" fill="none"/>
+<text x="44" y="93" font-size="17" text-anchor="start">Mean absolute error (ADC counts)</text>
+<text x="44" y="280" font-size="17" text-anchor="start">Intervals without ten consecutive samples in band (out of 400)</text>
+<text x="550" y="508" font-size="16" font-weight="600">Gain divisor D (ADC counts per 1‰ step)</text>
+<text x="550" y="542" font-size="14" >Smaller divisors increase the requested step. The shaded column marks the selected setting.</text>
+</g></svg>
