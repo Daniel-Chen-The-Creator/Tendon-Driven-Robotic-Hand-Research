@@ -16,7 +16,11 @@ The separate M2R mode gives each new reading half the filter weight, with a ±10
 
 The [M2P study](../../software/robustness.py) tests a separate predictive update based on the last four applied command changes. The [screening table](../../results/simulation/robustness/selection.csv) preserves all 25 candidates. Feedback magnitude, command history and deadband differ from M2R. The scoring band and rate and travel limits are unchanged.
 
+The [M3 extension](../../software/sim/motion.py) supplies five M2P loops with one bounded reference. A delayed marker observation must reach 0.50 mm twice in succession. The reference rises by at most 12 counts per update and returns toward 410 after three consecutive missing readings. The original fixed-reference modes retain their published behavior.
+
 ## Verification
+
+The [displacement tests](../../software/tests/test_motion.py) replay a complete cycle for each of the three fixed references and M3 through an independent native implementation. With the marker absent throughout, M3 reproduces the 410-count arm sample for sample. The [methods note](../reports/optimization.md#shared-displacement-feedback) defines the signal and the limits of the comparison.
 
 The [paired results](../../results/simulation/comparison/metrics.json) show mean absolute error of 14.30 counts for M2 and 52.99 for M1 under the specified gap steps. M2 entered the target band for ten consecutive samples in 400 of 400 intervals. At twice the disturbance amplitude, the Python sensitivity model met the criterion in 203 intervals. The [technical report](../reports/contact-control.pdf) describes the selection rule and its limitations.
 

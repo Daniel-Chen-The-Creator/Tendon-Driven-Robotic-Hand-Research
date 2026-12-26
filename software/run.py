@@ -63,7 +63,7 @@ def main():
     parser.add_argument("--test-only", action="store_true", help="skip the full simulated run")
     parser.add_argument("--baseline-only", action="store_true", help="run only the original paired M0/M1 fixture")
     parser.add_argument("--sanitize", action="store_true",
-                        help="instrument both native binaries with AddressSanitizer and UBSan")
+                        help="instrument all native binaries with AddressSanitizer and UBSan")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="hand-sim-") as tmp:
         work = Path(tmp)
@@ -73,6 +73,9 @@ def main():
         subprocess.run([str(tests)], check=True)
         build("sim/device.cpp", device, args.sanitize)
         os.environ["HAND_TEST_DEVICE"] = str(device)
+        motion = work / "motion_device"
+        build("sim/motion_device.cpp", motion, args.sanitize)
+        os.environ["HAND_TEST_MOTION"] = str(motion)
         suite = unittest.defaultTestLoader.discover(str(HERE / "tests"))
         if suite.countTestCases() == 0:
             raise RuntimeError("No host tests discovered")

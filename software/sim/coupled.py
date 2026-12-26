@@ -155,8 +155,9 @@ def measure(normal, tick, phase, index):
     return adc_count(fsr_ohm(normal), jitter)
 
 
-def simulate(p, obj, mode, disturbed, substeps=40, stress=None):
+def simulate(p, obj, mode, disturbed, substeps=40, stress=None, *, observer=None, pulse=load):
     require(mode in MODES and type(substeps) is int and substeps > 0, "Invalid run configuration")
+    require(observer is None or mode == "M2P", "The displacement study uses the M2P inner loop")
     body = Body(obj, p.k)
     sensors = [Sensor(stress, sensor_seed(p, i)) for i in range(5)] if stress else []
     dt = TICK_MS / 1000 / substeps
@@ -175,6 +176,8 @@ def simulate(p, obj, mode, disturbed, substeps=40, stress=None):
             # A support takes the load at the end of HOLD. The simulated block is removed.
             body.preload([0.0] * 7)
             body.vx = body.vz = body.omega = 0.0
+        # The sensor receives the pose. The supervisor sees only its delayed measurement.
+        target = observer.sample(tick, body.z * 1000) if observer is not None else 400
         after = []
         for i, servo in enumerate(servos):
             plant = measure(body.normal[i], tick, p.phase, i)
@@ -182,7 +185,7 @@ def simulate(p, obj, mode, disturbed, substeps=40, stress=None):
             require(0 <= raw < 800, f"{p.key} {mode} {tick} {i} overloaded")
             f, flags = -1, 0
             if controls:
-                commands[i], f, flags = controls[i].step(tick, raw)
+                commands[i], f, flags = controls[i].step(tick, raw, target)
                 contacts[i] = controls[i].contact
             elif tick >= END:
                 commands[i] = max(0, commands[i] - 10)
@@ -199,7 +202,7 @@ def simulate(p, obj, mode, disturbed, substeps=40, stress=None):
             servo.advance(commands[i], tension * FIX["effective_radius_mm"])
             after.append((travel(servo) - p.gaps[i]) / 1000)
         after += [0.0, 0.0]
-        pull = load(ms, disturbed)
+        pull = pulse(ms, disturbed)
         output.append(
             (
                 ms,

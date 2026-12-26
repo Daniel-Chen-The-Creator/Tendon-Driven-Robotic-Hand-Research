@@ -364,6 +364,32 @@ static void predictive_limits() {
     }
 }
 
+static void displacement_reference() {
+    for (int ref : {399, 456}) {
+        Controller c(Mode::M3);
+        CHECK(c.step(0, 0, Command::Close, ref).fault == Fault::Sensor);
+        CHECK(c.step(20, 0, Command::None, 410).fault == Fault::Sensor);
+        CHECK(c.step(40, 0, Command::Reset).fault == Fault::None);
+    }
+    Controller legacy(Mode::M2P), shared(Mode::M3);
+    int anchor = 0;
+    for (int tick = 0; tick < 120; ++tick) {
+        const int raw = tick < 28 ? 0 : 400;
+        const Command command = tick ? Command::None : Command::Close;
+        const Sample a = legacy.step(20 * tick, raw, command, 900);
+        const Sample b = shared.step(20 * tick, raw, command, tick < 31 ? 400 : 455);
+        CHECK(a.fault == Fault::None && b.fault == Fault::None);
+        CHECK(a.state == b.state);
+        if (tick <= 30) CHECK(a.command == b.command);
+        if (tick == 30) anchor = b.command;
+        if (tick > 30) CHECK(b.command > anchor && b.command <= anchor + kTrimLimit);
+        if (tick == 31) CHECK(b.command == anchor + kHoldRate);
+        if (tick >= 30) CHECK(a.command == anchor && legacy.feedback().error == 0);
+    }
+    CHECK(shared.feedback().saturated);
+    CHECK(shared.step(2400, 800, Command::None, 455).fault == Fault::Overload);
+}
+
 static void servo_interlock() {
     using bench::Action;
     // Arbitrary small integers for logic tests only. No physical pulse parameters.
@@ -412,7 +438,8 @@ int main() {
                          m2_release_and_rearm, m2_faults_bypass_filter,
                          revised_response_and_deadband, revised_rate_boundaries,
                          revised_bounds_release_and_faults, revised_bounded_jitter,
-                         pending_motion, predictive_limits, servo_interlock, invalid_servo_configuration};
+                         pending_motion, predictive_limits, displacement_reference,
+                         servo_interlock, invalid_servo_configuration};
     for (auto test : tests) test();
     std::printf("%zu controller and interlock tests passed\n", sizeof(tests) / sizeof(tests[0]));
 }

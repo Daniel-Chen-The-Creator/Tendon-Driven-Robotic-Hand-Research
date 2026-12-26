@@ -153,6 +153,14 @@ The model supplies no power cutoff, hardware watchdog or reliable disconnection 
 
 The [reference approach](sim/approach.py) counts a reading at maximum travel only if the previous command was already 600. The final eligible contact is tick 62, at 1,240 ms. If contact is still absent, the nominal reference raises `NoContact` and the native controller latches NO_CONTACT. The [independent boundary tests](tests/test_approach.py) cover all 32 threshold patterns on ticks 58 through 62.
 
+### Offline displacement feedback
+
+The [D1 runner](sim/motion_device.cpp) reads exactly 650 newline-terminated records of the form `D1 time_ms displacement_um thumb index middle ring pinky`. The five integers at the end are observed ADC samples. Time starts at zero and advances in 20 ms increments. The marker is absent (`-99999`) through support removal at 1,400 ms and from release at 11,400 ms. Valid measurements range from −50,000 to 50,000 µm. The runner has no connection to a physical actuator.
+
+The first three output fields are time, shared reference and trigger state. For each digit the next four fields are state, applied command, filtered ADC and flags. State codes follow the controller enum from 0 (open) to 4 (release). A fault stops the process. Flags 1 and 2 indicate rate limiting and saturation. Unknown modes, unframed input, clock gaps, extra records and truncation fail the run.
+
+The [Python acquisition model](sim/motion.py) supplies delayed readings to an independent [C++ supervisor](sim/motion_observer.h). `M3` uses the same five feedback laws as M2P, with a common adjustable reference. `F410`, `F425` and `F455` hold the reference fixed. Run `python3 software/run.py --test-only` to check complete cycles, malformed frames, dropout, reference limits and release. The marker is a synthetic observation of downward travel. FSR signals alone do not supply that observation.
+
 ## Parameter provenance
 
 See [the model profile](sim/profile.json) for all values and [the forward model](sim/model.py) for their use.

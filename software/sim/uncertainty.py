@@ -96,7 +96,7 @@ class Feedback:
         self.u = self.q = 0
         self.contact = self.anchor = None
 
-    def step(self, tick, raw):
+    def step(self, tick, raw, target=400):
         if not 0 <= raw < 800:
             raise ValueError("Stress simulation left the nominal sensor range")
         if tick >= END:
@@ -114,7 +114,7 @@ class Feedback:
         self.q = (self.q + 16 * raw + 1) // 2
         filtered = (self.q + 8) // 16
         # Predict the residual response to the applied motion, not the requested motion.
-        error = 400 - filtered - self.gain * (self.u - self.history[0])
+        error = target - filtered - self.gain * (self.u - self.history[0])
         self.history.append(self.u)
         magnitude = (max(0, abs(error) - self.band) + self.divisor - 1) // self.divisor
         proposed = self.u + min(magnitude, 3) * (1 if error > 0 else -1)

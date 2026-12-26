@@ -31,13 +31,13 @@ constexpr int kPredictDeadband = 6;
 constexpr int kPredictCountsPerStep = 10;
 
 // The last two variants are counterfactuals for the offline factorial study.
-enum class Mode : uint8_t { M0, M1, M2, M2R, M2P, RHistory, PPlain };
+enum class Mode : uint8_t { M0, M1, M2, M2R, M2P, M3, RHistory, PPlain };
 inline bool regulates(Mode mode) {
     return mode == Mode::M2 || mode == Mode::M2R || mode == Mode::M2P ||
-           mode == Mode::RHistory || mode == Mode::PPlain;
+           mode == Mode::RHistory || mode == Mode::PPlain || mode == Mode::M3;
 }
 inline bool predicts(Mode mode) {
-    return mode == Mode::M2P || mode == Mode::RHistory;
+    return mode == Mode::M2P || mode == Mode::RHistory || mode == Mode::M3;
 }
 enum class Command : uint8_t { None, Close, Open, Stop, Reset };
 enum class State : uint8_t { Open, Approach, Contact, Hold, Release, Fault };
@@ -62,7 +62,7 @@ public:
     const Feedback& feedback() const { return feedback_; }
 
     // One fresh ADC reading per call. No sleeping, PWM, allocation or serial I/O.
-    Sample step(uint32_t now_ms, int adc, Command cmd = Command::None) {
+    Sample step(uint32_t now_ms, int adc, Command cmd = Command::None, int target = kTarget) {
         const uint32_t elapsed = now_ms - last_ms_;  // unsigned clock rollover
         const bool late = started_ && elapsed > kWatchdogMs;
         const bool due = !started_ || elapsed >= kTickMs;
@@ -83,6 +83,8 @@ public:
         if (adc < 0 || adc > kAdcMax) return fail(Fault::Sensor);
         if (adc >= kOverload) return fail(Fault::Overload);
         if (late) return fail(Fault::Timeout);
+        if (mode_ != Mode::M3) target = kTarget;
+        if (target < kTarget || target > 455) return fail(Fault::Sensor);
 
         if (cmd == Command::Open) {
             request_release();
@@ -94,14 +96,14 @@ public:
 
         switch (out_.state) {
             case State::Approach:
-                approach(adc);
+                approach(adc, target);
                 break;
             case State::Contact:
                 out_.state = State::Hold;
-                if (regulates(mode_)) maintain(adc);
+                if (regulates(mode_)) maintain(adc, target);
                 break;
             case State::Hold:
-                if (regulates(mode_)) maintain(adc);
+                if (regulates(mode_)) maintain(adc, target);
                 break;
             case State::Release:
                 out_.command = (out_.command > kStep) ? out_.command - kStep : 0;
@@ -114,7 +116,7 @@ public:
     }
 
 private:
-    void approach(int adc) {
+    void approach(int adc, int target) {
         if (mode_ != Mode::M0) {
             above_ = adc >= kContact ? above_ + 1 : 0;
             if (above_ >= kPersistence) {
@@ -127,7 +129,7 @@ private:
                     }
                     filtered_q4_ = adc * 16;
                     feedback_.filtered_adc = adc;
-                    feedback_.error = kTarget - adc;
+                    feedback_.error = target - adc;
                 }
                 return;  // do not tighten on the confirming sample
             }
@@ -144,9 +146,9 @@ private:
         }
     }
 
-    void maintain(int adc) {
+    void maintain(int adc, int target) {
         // Four fractional bits. M2R and M2P halve the old sample weight at each tick.
-        const bool narrow = mode_ == Mode::M2P || mode_ == Mode::PPlain;
+        const bool narrow = mode_ == Mode::M2P || mode_ == Mode::PPlain || mode_ == Mode::M3;
         const bool revised = mode_ != Mode::M2;
         const int band = narrow ? kPredictDeadband : revised ? kRevisedDeadband : kDeadband;
         const int divisor = narrow ? kPredictCountsPerStep :
@@ -154,7 +156,7 @@ private:
         filtered_q4_ = revised ? (filtered_q4_ + 16L * adc + 1) / 2
                                : (3L * filtered_q4_ + 16L * adc + 2) / 4;
         feedback_.filtered_adc = (filtered_q4_ + 8) / 16;
-        feedback_.error = kTarget - feedback_.filtered_adc;
+        feedback_.error = target - feedback_.filtered_adc;
         int error = feedback_.error;
         if (predicts(mode_)) {
             error -= kPredictGain * (out_.command - history_[oldest_]);
