@@ -78,3 +78,34 @@ The additional input in M3 is a simulated marker on the block. Each sample recor
 The shared reference starts at 410 ADC counts. Two consecutive delivered observations of at least 500 µm latch a request for 455. Two missed frames retain a previous request. A third clears it and requires renewed evidence. The reference changes by up to 12 counts each tick during HOLD and resets at release. Each of five M2P updates retains the 3‰ command increment bound, the ±70‰ window about its own contact position and the 20–600‰ absolute range. The reference sets a signal level. It has no calibrated conversion to newtons.
 
 A [native observer](../../software/sim/motion_observer.h) and a [separate Python implementation](../../software/sim/motion.py) receive identical delayed measurements. Tests compare all 650 ticks of five digit states, filtered readings, commands and flags under M3 and three fixed references. A deliberately altered target fails at the altered frame. Complete loss of the marker reproduces the 410-count comparison including body position. This check establishes agreement between two software implementations under specified inputs. It provides no evidence of physical marker accuracy or grasp retention.
+
+## Paired marker study
+
+The [primary grid](../../results/simulation/motion/design.json) crosses ten hypothetical blocks, two load histories, 20 placements from seed 40222 and eight arms. Blocks A–D retain the previous geometry. T1–T3 span three mass and friction pairs used in development. E–G add intermediate pairs. The last six use B's dimensions. Seed 40216 informed the controller settings. The integration example from seed 40220 is excluded. New placements test sensitivity to placement within the assumed model.
+
+A trial qualifies if maximum downward travel from 1.40 through 11.40 s stays at or below 5 mm. A separate catch stops the block at 20 mm. Peak load is the largest normal load on a single digit at any unsupported integration step. The total load column averages the sum over the five digits at 20 ms samples before the catch and then averages over trials. Shorter observed durations can change this conditional average.
+
+| Arm | Within 5 mm / 400 | Reached catch | Mean maximum drop (mm) | Mean peak digit load (N) | Mean total before catch (N) |
+|---|---:|---:|---:|---:|---:|
+| M0 | 395 | 2 | 0.88 | 5.260 | 13.95 |
+| M1 | 165 | 230 | 12.09 | 1.590 | 4.40 |
+| M2R | 192 | 145 | 9.81 | 1.495 | 4.69 |
+| M2P | 193 | 148 | 9.82 | 1.467 | 4.69 |
+| F410 | 246 | 101 | 7.68 | 1.552 | 4.98 |
+| F425 | 300 | 100 | 5.99 | 1.693 | 5.39 |
+| F455 | 305 | 68 | 4.92 | 1.988 | 5.94 |
+| M3 | 275 | 98 | 6.67 | 1.552 | 5.55 |
+
+M3 and F410 had identical [sampled histories](../../results/simulation/motion/trials.csv) through the first eligible marker reading, including all preceding commands. M3 gained 29 qualifying outcomes and lost none. All gains occurred under pull, where the count increased from 98 to 127 of 200. Of the 29 gains, 20 occurred on T2, eight on B and one on G. Only three catches were prevented. Mean total normal load before the catch rose by 0.57 N. A higher fixed reference of 425 qualified in 25 more trials than M3, with a higher mean peak digit load and a lower conditional mean total load. M0 produced the most qualifying outcomes and the largest modeled loads.
+
+For the [placement ranges](../../results/simulation/motion/ranges.csv), each of 2,000 draws resampled five whole placements within each of four stiffness strata. The 20 block and load combinations remained together. The 2.5th and 97.5th nearest-rank percentiles of the M3 minus F410 difference were +6.50 and +8.00 percentage points around an observed +7.25. These ranges condition on the chosen blocks and model. They do not quantify uncertainty about hardware.
+
+The marker activated at 1.46 s in 356 of 400 primary trials, at 1.48 s in four, and never in 40. This narrow timing distribution limits attribution to the marker itself. The [paired contrasts](../../results/simulation/motion/paired.csv) quantify the entire control policy relative to each comparison.
+
+### Independent challenge grid
+
+A second seed, 40221, supplied the same 20 placements to each challenge on B, E, F and G. The nominal repeat qualified in 70/80 M3 trials. The count fell to 69 with 80 ms marker delay, 69 with two acquisition interruptions and 57 with no marker. In the last condition all 80 trajectories matched F410. Raising marker noise to ±250 µm or adding either sign of a 150 µm offset left the count at 70. With ±8 ADC counts of additional noise, 40 ms FSR delay and drift to either −12 or +12 counts, 59 qualified. The 1.05 N pull left 43 qualifying trials and 15 catches. The FSR perturbations were applied together, so their individual effects cannot be identified from that contrast.
+
+[Full group scores](../../results/simulation/motion/summary.csv) and [within-arm changes](../../results/simulation/motion/challenges.csv) include earlier and later pull onset. The [time-step check](../../results/simulation/motion/resolution.csv) halved the step from 0.50 to 0.25 ms for 320 preselected cycles. Neither binary endpoint changed. Maximum absolute differences were 0.08082 mm in peak travel and 0.01609 N in peak load.
+
+The [analysis](../../software/host/motion_analysis.py) independently verifies the 1,400 matched groups, 320 retained traces, timing, signal delay and scores. Every generated trial was replayed through native code. All eight [archived outputs](motion.sha256) can be checked with `python3 software/motion_study.py --audit`. Full reintegration uses `python3 software/motion_study.py --check --workers 4`.

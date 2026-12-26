@@ -44,3 +44,13 @@ __pycache__/
 /results/simulation/pulse/*
 !/results/simulation/pulse/pairs.csv
 !/results/simulation/pulse/groups.csv
+!/results/simulation/motion/
+/results/simulation/motion/*
+!/results/simulation/motion/trials.csv
+!/results/simulation/motion/design.json
+!/results/simulation/motion/traces.csv.gz
+!/results/simulation/motion/summary.csv
+!/results/simulation/motion/paired.csv
+!/results/simulation/motion/challenges.csv
+!/results/simulation/motion/resolution.csv
+!/results/simulation/motion/ranges.csv

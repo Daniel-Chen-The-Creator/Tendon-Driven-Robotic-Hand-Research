@@ -16,6 +16,7 @@ MANIFESTS = {
     "studies": (30, "64ff3936d9f9200599f21a7bfd891686805e00b302457de0d974a11a1a2c726b"),
 }
 EXTENSIONS = {
+    "motion": (8, "d8e7b6a0324c2592b981b76ed48bd34e5fcea8a18334360b33cbcd56aa73e8ef"),
     "ablation": (4, "cd30a8f2ff1924c8d9581f549533ff13d6c5631e72a9e25c778b4c42dfc4e876"),
     "pulse": (2, "a45867dc4f9015aa222a29e3c9165526e4858a08b137216b807a66ad79532c6c"),
 }
@@ -103,6 +104,7 @@ def main():
     if opts.full:
         run(sys.executable, "software/ablation.py", "--audit")
         run(sys.executable, "software/pulse.py", "--check")
+        run(sys.executable, "software/motion_study.py", "--audit")
         for study in ("results", "reconstruction", "refinement", "studies"):
             run(sys.executable, f"software/check_{study}.py")
         for artifact in ("analysis", "replay"):

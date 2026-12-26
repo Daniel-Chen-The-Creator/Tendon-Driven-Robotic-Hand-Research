@@ -161,6 +161,12 @@ The first three output fields are time, shared reference and trigger state. For 
 
 The [Python acquisition model](sim/motion.py) supplies delayed readings to an independent [C++ supervisor](sim/motion_observer.h). `M3` uses the same five feedback laws as M2P, with a common adjustable reference. `F410`, `F425` and `F455` hold the reference fixed. Run `python3 software/run.py --test-only` to check complete cycles, malformed frames, dropout, reference limits and release. The marker is a synthetic observation of downward travel. FSR signals alone do not supply that observation.
 
+### Reproducing the marker study
+
+Run `python3 software/motion_study.py --audit` to validate the archived trial keys, exposure times, paired summaries, numerical sensitivity and selected complete frame histories. Run `python3 software/motion_study.py --check --workers 4` to integrate all 6,400 cycles in temporary storage and compare the regenerated files. Omitting both flags writes a new set of simulation outputs. The default worker count is one.
+
+The [design file](../results/simulation/motion/design.json) records the two seeds, load profiles, block dimensions in metres, masses in kilograms, friction coefficients and sensor settings. The [outcomes](../results/simulation/motion/trials.csv) report maxima at mechanical integration steps and event times by interpolation. The compressed frame table samples selected trajectories at 20 ms intervals. A blank time denotes an event that was never observed. A catch stops mechanical integration. Pre-catch force averages stop at the catch, while the command variation measure retains the entire HOLD window.
+
 ## Parameter provenance
 
 See [the model profile](sim/profile.json) for all values and [the forward model](sim/model.py) for their use.

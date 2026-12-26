@@ -1,0 +1,404 @@
+{
+  "source": "Synthetic planar simulation. No measured grasp records.",
+  "development": "40216, repeat 3, development only. 40220 excluded after integration checks.",
+  "primary_seed": 40222,
+  "challenge_seed": 40221,
+  "blocks": [
+    {
+      "key": "A",
+      "mass": 0.08,
+      "width": 0.04,
+      "height": 0.09,
+      "mu": 0.45
+    },
+    {
+      "key": "B",
+      "mass": 0.18,
+      "width": 0.045,
+      "height": 0.1,
+      "mu": 0.3
+    },
+    {
+      "key": "C",
+      "mass": 0.24,
+      "width": 0.05,
+      "height": 0.1,
+      "mu": 0.32
+    },
+    {
+      "key": "D",
+      "mass": 0.21,
+      "width": 0.042,
+      "height": 0.088,
+      "mu": 0.16
+    },
+    {
+      "key": "T1",
+      "mass": 0.08,
+      "width": 0.045,
+      "height": 0.1,
+      "mu": 0.15
+    },
+    {
+      "key": "T2",
+      "mass": 0.12,
+      "width": 0.045,
+      "height": 0.1,
+      "mu": 0.225
+    },
+    {
+      "key": "T3",
+      "mass": 0.16,
+      "width": 0.045,
+      "height": 0.1,
+      "mu": 0.3
+    },
+    {
+      "key": "E",
+      "mass": 0.14,
+      "width": 0.045,
+      "height": 0.1,
+      "mu": 0.265
+    },
+    {
+      "key": "F",
+      "mass": 0.18,
+      "width": 0.045,
+      "height": 0.1,
+      "mu": 0.34
+    },
+    {
+      "key": "G",
+      "mass": 0.21,
+      "width": 0.045,
+      "height": 0.1,
+      "mu": 0.375
+    }
+  ],
+  "protocols": [
+    {
+      "name": "primary",
+      "marker": {
+        "lag": 1,
+        "noise_um": 50,
+        "blank": [],
+        "bias_um": 0
+      },
+      "fsr": [
+        0,
+        0,
+        0
+      ],
+      "onset_ms": 3200,
+      "pull_n": 0.7,
+      "substeps": 40
+    },
+    {
+      "name": "replication",
+      "marker": {
+        "lag": 1,
+        "noise_um": 50,
+        "blank": [],
+        "bias_um": 0
+      },
+      "fsr": [
+        0,
+        0,
+        0
+      ],
+      "onset_ms": 3200,
+      "pull_n": 0.7,
+      "substeps": 40
+    },
+    {
+      "name": "lag80",
+      "marker": {
+        "lag": 4,
+        "noise_um": 50,
+        "blank": [],
+        "bias_um": 0
+      },
+      "fsr": [
+        0,
+        0,
+        0
+      ],
+      "onset_ms": 3200,
+      "pull_n": 0.7,
+      "substeps": 40
+    },
+    {
+      "name": "noise250",
+      "marker": {
+        "lag": 1,
+        "noise_um": 250,
+        "blank": [],
+        "bias_um": 0
+      },
+      "fsr": [
+        0,
+        0,
+        0
+      ],
+      "onset_ms": 3200,
+      "pull_n": 0.7,
+      "substeps": 40
+    },
+    {
+      "name": "bias_minus",
+      "marker": {
+        "lag": 1,
+        "noise_um": 50,
+        "blank": [],
+        "bias_um": -150
+      },
+      "fsr": [
+        0,
+        0,
+        0
+      ],
+      "onset_ms": 3200,
+      "pull_n": 0.7,
+      "substeps": 40
+    },
+    {
+      "name": "bias_plus",
+      "marker": {
+        "lag": 1,
+        "noise_um": 50,
+        "blank": [],
+        "bias_um": 150
+      },
+      "fsr": [
+        0,
+        0,
+        0
+      ],
+      "onset_ms": 3200,
+      "pull_n": 0.7,
+      "substeps": 40
+    },
+    {
+      "name": "interrupted",
+      "marker": {
+        "lag": 1,
+        "noise_um": 50,
+        "blank": [
+          [
+            70,
+            85
+          ],
+          [
+            155,
+            175
+          ]
+        ],
+        "bias_um": 0
+      },
+      "fsr": [
+        0,
+        0,
+        0
+      ],
+      "onset_ms": 3200,
+      "pull_n": 0.7,
+      "substeps": 40
+    },
+    {
+      "name": "blind",
+      "marker": {
+        "lag": 1,
+        "noise_um": 50,
+        "blank": [
+          [
+            70,
+            570
+          ]
+        ],
+        "bias_um": 0
+      },
+      "fsr": [
+        0,
+        0,
+        0
+      ],
+      "onset_ms": 3200,
+      "pull_n": 0.7,
+      "substeps": 40
+    },
+    {
+      "name": "fsr_minus",
+      "marker": {
+        "lag": 1,
+        "noise_um": 50,
+        "blank": [],
+        "bias_um": 0
+      },
+      "fsr": [
+        8,
+        -12,
+        2
+      ],
+      "onset_ms": 3200,
+      "pull_n": 0.7,
+      "substeps": 40
+    },
+    {
+      "name": "fsr_plus",
+      "marker": {
+        "lag": 1,
+        "noise_um": 50,
+        "blank": [],
+        "bias_um": 0
+      },
+      "fsr": [
+        8,
+        12,
+        2
+      ],
+      "onset_ms": 3200,
+      "pull_n": 0.7,
+      "substeps": 40
+    },
+    {
+      "name": "early",
+      "marker": {
+        "lag": 1,
+        "noise_um": 50,
+        "blank": [],
+        "bias_um": 0
+      },
+      "fsr": [
+        0,
+        0,
+        0
+      ],
+      "onset_ms": 2400,
+      "pull_n": 0.7,
+      "substeps": 40
+    },
+    {
+      "name": "late",
+      "marker": {
+        "lag": 1,
+        "noise_um": 50,
+        "blank": [],
+        "bias_um": 0
+      },
+      "fsr": [
+        0,
+        0,
+        0
+      ],
+      "onset_ms": 4600,
+      "pull_n": 0.7,
+      "substeps": 40
+    },
+    {
+      "name": "strong",
+      "marker": {
+        "lag": 1,
+        "noise_um": 50,
+        "blank": [],
+        "bias_um": 0
+      },
+      "fsr": [
+        0,
+        0,
+        0
+      ],
+      "onset_ms": 3200,
+      "pull_n": 1.05,
+      "substeps": 40
+    },
+    {
+      "name": "fine",
+      "marker": {
+        "lag": 1,
+        "noise_um": 50,
+        "blank": [],
+        "bias_um": 0
+      },
+      "fsr": [
+        0,
+        0,
+        0
+      ],
+      "onset_ms": 3200,
+      "pull_n": 0.7,
+      "substeps": 80
+    }
+  ],
+  "primary_arms": [
+    "M0",
+    "M1",
+    "M2R",
+    "M2P",
+    "F410",
+    "F425",
+    "F455",
+    "M3"
+  ],
+  "challenge_arms": [
+    "F410",
+    "F425",
+    "M3"
+  ],
+  "challenge_objects": [
+    "B",
+    "E",
+    "F",
+    "G"
+  ],
+  "placement_keys": [
+    "V1-3",
+    "V4-3"
+  ],
+  "saved": "primary only, one frame every 20 ms per selected trial",
+  "marker_seed": "1000 * placement seed + 10 * jitter phase + 7",
+  "movement": "Two delivered readings >= 500 um. Ramp 410 to 455 at 12 counts/tick. Three missing clears.",
+  "primary_outcome": "No crossing above 5 mm from support removal at 1400 ms to release at 11400 ms.",
+  "catch": "Stop integration at 20 mm. Trigger counts exclude activation at or after the catch.",
+  "marker_units": "Integer um. -99999 indicates absent. No marker supplied to M0, M1, M2R or M2P.",
+  "reference": "0 denotes open-loop or latched command. Filter unavailable is -1.",
+  "variation": "Mean absolute command path length per digit during HOLD, in thousandths of full closure.",
+  "native": "Every trial checked against C++ using the observed samples, one process per trial.",
+  "frames": 650,
+  "columns": [
+    "trial",
+    "t_ms",
+    "pull_mn",
+    "x_um",
+    "drop_um",
+    "tilt_mdeg",
+    "caught",
+    "marker_um",
+    "reference_adc",
+    "active",
+    "normal_mn_thumb",
+    "normal_mn_index",
+    "normal_mn_middle",
+    "normal_mn_ring",
+    "normal_mn_pinky",
+    "observed_adc_thumb",
+    "observed_adc_index",
+    "observed_adc_middle",
+    "observed_adc_ring",
+    "observed_adc_pinky",
+    "command_thumb",
+    "command_index",
+    "command_middle",
+    "command_ring",
+    "command_pinky",
+    "filtered_thumb",
+    "filtered_index",
+    "filtered_middle",
+    "filtered_ring",
+    "filtered_pinky",
+    "flags_thumb",
+    "flags_index",
+    "flags_middle",
+    "flags_ring",
+    "flags_pinky"
+  ]
+}
