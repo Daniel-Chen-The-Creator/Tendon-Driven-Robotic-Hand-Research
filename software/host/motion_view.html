@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Displacement feedback · Five-finger grasp study</title>
+<style>
+:root{--ink:#101317;--muted:#50606f;--rule:#dce3e9;--ice:#edf7ff;--blue:#166594;--sky:#aad9fc}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;font-variant-numeric:tabular-nums}
+main{width:min(1150px,94vw);margin:0 auto 60px}
+nav,footer,.line,.row,.controls,.events,.pairs{display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav,footer{padding:18px 0;border-bottom:1px solid var(--rule)}
+nav span,footer,small,.note,.unit{font-size:13px;color:var(--muted)}
+nav strong,.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:650}
+.eyebrow{color:var(--blue)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(27px,3.3vw,44px);line-height:1.08;letter-spacing:-.045em;font-weight:640}
+h2{font-size:23px;letter-spacing:-.03em;font-weight:625}
+h3{font-size:16px;letter-spacing:-.01em;font-weight:610}
+header{padding:26px 0 17px}
+header p{margin-top:7px;color:var(--muted)}
+button,select,input{font:inherit;color:inherit;accent-color:var(--blue)}
+button,select{border:1px solid var(--rule);background:white;border-radius:8px;min-height:36px;padding:6px 11px;font-size:14px;cursor:pointer}
+select{max-width:100%;background:#f6f8fa}
+select:hover,button:hover{background:var(--ice);border-color:var(--sky)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #68b3e7;outline-offset:3px}
+button:disabled{opacity:.42;cursor:default}
+button.primary{background:var(--ink);color:white;border-color:var(--ink);min-width:78px}
+.filters{display:grid;grid-template-columns:1.2fr 1fr 1fr 1.6fr;gap:14px}
+label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:13px}
+label select{color:var(--ink);font-weight:510}
+#meta{font-size:13px;color:var(--muted);margin:10px 0 16px}
+.pairs{align-items:stretch;gap:16px}
+.pair{flex:1;background:#f6f7f8;padding:16px 19px;border-radius:14px;min-width:0}
+.pair.blue{background:var(--ice)}
+.pair svg{width:148px;height:126px;flex:none;display:block}
+.pair .line{justify-content:flex-start;gap:18px}
+.datum{font-size:clamp(26px,3vw,40px);font-weight:590;letter-spacing:-.04em;line-height:1.25}
+.datum small{font-size:17px;letter-spacing:0;font-weight:500}
+#status{margin-top:12px;font-size:13px;color:var(--muted);min-height:20px}
+.numbers{flex:1}
+.numbers p{font-size:13px;margin-top:4px}
+.plate{border-top:1px solid var(--rule);padding-top:16px;margin-top:20px}
+.controls{justify-content:flex-start;gap:8px;margin-top:13px}
+.controls time{font-size:21px;font-weight:600;width:92px;text-align:right;letter-spacing:-.035em}
+#seek{min-width:60px;flex:1;cursor:pointer}
+#phase{border-radius:6px;background:var(--ice);padding:6px 10px;font-size:12px;font-weight:550;min-width:90px;text-align:center}
+.events{justify-content:flex-start;flex-wrap:wrap;gap:6px;margin:10px 0}
+.events button{font-size:12px;min-height:30px;padding:5px 9px}
+.events small{margin-left:auto}
+.chart{position:relative;margin-top:8px}
+#chart{width:100%;height:210px;display:block;cursor:crosshair;touch-action:pan-y}
+.legend{display:flex;gap:20px;flex-wrap:wrap;font-size:13px}
+.legend span:before{display:inline-block;width:20px;height:3px;vertical-align:middle;margin-right:7px;background:var(--ink);content:""}
+.legend .blue:before{background:var(--blue)}
+.legend .dot:before{height:0;background:none;border-top:2px dashed #7f8d99}
+.legend .area:before{height:10px;background:#d4ecff}
+.mono{font-variant-numeric:tabular-nums}
+#live{font-size:14px;text-align:right;font-weight:500}
+.row{flex-wrap:wrap}
+#trace{min-width:170px}
+.table-wrap{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:14px 0 8px}
+th,td{padding:9px 12px;text-align:right;white-space:nowrap;font-weight:400;border-bottom:1px solid var(--rule)}
+th{font-size:12px;color:var(--muted);font-weight:570}
+th:first-child,td:first-child{text-align:left;padding-left:8px}
+tr.emph{background:var(--ice)}
+td.motion{color:var(--blue);font-weight:540}
+.note{margin-top:10px;max-width:900px}
+details{margin-top:18px;border-top:1px solid var(--rule);padding:16px 0}
+summary{cursor:pointer;font-weight:600}
+details p{max-width:85ch;margin:10px 0;font-size:14px}
+footer{border-top:1px solid var(--rule);border-bottom:none;flex-wrap:wrap}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:900px){.pair svg{width:109px;height:108px}.pair .line{gap:9px}.pair{padding:14px}.pair h3{font-size:14px}.events small{display:none}.numbers p{font-size:12px}}
+@media(max-width:720px){main{width:92vw}nav strong,nav span{font-size:11px}.filters{grid-template-columns:1fr 1fr;gap:9px}.pairs{gap:9px}.pair{padding:12px 10px}.pair .line{flex-direction:column;align-items:flex-start;gap:5px}.pair svg{width:100%;height:93px}.pair h3{height:38px;line-height:1.22}.datum{font-size:27px}.datum small{font-size:14px}.numbers p{font-size:12px}.controls{flex-wrap:wrap}.controls time{margin-left:auto;font-size:18px;width:auto}#seek{order:9;flex-basis:100%;height:23px}#phase{min-width:60px;padding:4px 6px}.events{gap:5px}.events button{font-size:12px;padding:4px 7px}.legend{gap:12px;font-size:12px}#live{text-align:left;font-size:13px}#chart{height:188px}.row{gap:9px}h2{font-size:20px}header{padding-top:21px}header p{font-size:14px}.controls select,.controls button{padding:6px 8px}.controls button.primary{min-width:60px}#digit{max-width:115px}}
+@media(max-width:370px){#phase{display:none}.pair h3{height:48px}.pair svg{height:76px}.numbers p{font-size:11px}}
+@media print{button,select,.controls,.events,details{display:none}.pair,table{break-inside:avoid}main{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<nav><strong>Hand mechanics</strong><span>Five digits · Synthetic data</span></nav>
+<header>
+<h1>Displacement feedback</h1>
+<p>Compare two controllers on the same block, placement and load history.</p>
+</header>
+<div class="filters">
+<label>Block<select id="block"></select></label>
+<label>Placement<select id="placement"></select></label>
+<label>Load<select id="load"></select></label>
+<label>Compare M3 with<select id="arm"></select></label>
+</div>
+<div id="meta"></div>
+<div class="pairs">
+<section class="pair blue" id="m3">
+<h3>M3 · Marker feedback</h3>
+<div class="line"><svg viewBox="0 0 160 136" aria-label="M3 block pose and seven contacts" role="img"></svg>
+<div class="numbers"><div class="datum"><span id="zA">—</span> <small>mm</small></div>
+<p id="refA"></p><p id="forceA"></p><p id="resultA"></p></div></div>
+</section>
+<section class="pair" id="ref">
+<h3 id="armHeading">F410 · Fixed reference</h3>
+<div class="line"><svg viewBox="0 0 160 136" aria-label="Comparison block pose and seven contacts" role="img"></svg>
+<div class="numbers"><div class="datum"><span id="zB">—</span> <small>mm</small></div>
+<p id="refB"></p><p id="forceB"></p><p id="resultB"></p></div></div>
+</section>
+</div>
+<div id="status" role="status">Reading the local trajectories…</div>
+<div class="controls">
+<button class="primary" id="play">Play</button>
+<button id="prev" aria-label="Back 20 milliseconds" title="Back 20 ms">−</button>
+<button id="next" aria-label="Forward 20 milliseconds" title="Forward 20 ms">+</button>
+<select aria-label="Playback speed" id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+<input id="seek" aria-label="Current frame" type="range" min="0" max="649" value="170">
+<time id="clock">3.40 s</time><span id="phase">HOLD</span>
+</div>
+<div class="events">
+<button data-time="0">Start</button><button data-time="1400">Lift</button><button id="trigger">M3 trigger</button>
+<button id="pull" data-time="3200">Pull</button><button id="cross">First 5 mm crossing</button>
+<button id="catch">First catch</button><button data-time="11400">Release</button>
+<small>Space to play · ← → to step</small>
+</div>
+<section class="plate">
+<div class="row">
+<div class="line">
+<select id="trace" aria-label="Signal"><option value="3">Downward travel</option><option value="7">Shared reference</option><option value="6">Delayed marker</option><option value="9">Digit normal load</option><option value="14">Observed ADC</option><option value="19">Closure command</option><option value="4">Block tilt</option><option value="2">Lateral travel</option></select>
+<select id="digit" aria-label="Digit"></select>
+</div>
+<div id="live"></div>
+</div>
+<div class="chart"><svg id="chart" role="img" aria-label="Controller time histories"></svg></div>
+<div class="row">
+<div class="legend"><span class="blue">M3</span><span id="refLegend">F410</span><span class="area" id="pulseLegend">Pull</span><span class="dot" id="ruleLegend">5 mm limit</span></div>
+<button id="download">Export this pair · CSV</button>
+</div>
+<p class="note">Block poses and pad locations are schematic. Vertical travel and tilt follow the recorded samples. Pad marks show five modeled finger loads and two passive palm locations. The support returns at 11.40 s. The last unsupported pose remains on screen.</p>
+</section>
+<section class="plate">
+<div class="row"><h2>Five-digit readings</h2><small>At the selected time · M3 / comparison</small></div>
+<div class="table-wrap"><table><thead><tr><th>Digit</th><th>ADC</th><th>Filtered ADC</th><th>Closure (‰)</th><th>Normal load (N)</th><th>Limit</th></tr></thead><tbody id="signals"></tbody></table></div>
+<p class="note">A dash indicates no filtered value or no active limit. R denotes the rate cap and S denotes command saturation. Loads come from the mechanical model.</p>
+</section>
+<section class="plate">
+<div class="row"><h2>Study results</h2><select id="protocol" aria-label="Results group"></select></div>
+<p class="note" id="units"></p>
+<div class="table-wrap"><table><thead><tr><th>Mode</th><th>Within 5 mm</th><th>20 mm catch</th><th>Mean peak travel</th><th>Mean peak digit load</th></tr></thead><tbody id="groups"></tbody></table></div>
+<p class="note">Scores use the complete group, independent of the example above. Each trial contributes one maximum over the integration steps. These peaks may fall between displayed frames.</p>
+</section>
+<details>
+<summary>Methods and interpretation</summary>
+<p>The replay includes 320 complete trajectories. It covers two selected placements from four stiffness profiles, all ten blocks, two loads and eight arms. Each example contains 650 observations spaced by 20 ms. The primary analysis used 20 placements, including these two. A further 320 paired repeats used a 0.25 ms integration step for numerical checks.</p>
+<p>Support removal starts the free interval at 1.40 s. Under pull, the nominal downward load increases by 0.70 N from 3.20 s to 3.40 s. Gravity continues. The 20 mm catch ends free motion. The model unloads the fingers at the catch and continues the command cycle. Event buttons select the first recorded frame at or after an event in either displayed trial.</p>
+<p>Two consecutive delivered marker readings at or above 0.50 mm raise M3’s reference from 410 toward 455 counts at up to 12 counts per tick. The nominal marker adds ±50 µm of integer noise and one tick of delay. Three successive missing readings clear the request. Fixed-reference arms record the marker for pairing and ignore its value. Other controllers have no marker channel.</p>
+<p>F410 isolates the effect of displacement feedback from the starting reference. F425 and F455 test higher constant references. M2R and M2P regulate around 400. M1 holds at confirmed contact and M0 closes to a fixed command. No physical calibration or retention measurements enter these data.</p>
+</details>
+<footer><span>Offline replay · 20 ms per frame · 0.50 ms mechanical step</span><span>Planar model · 6,400 synthetic cycles</span></footer>
+<noscript>This interactive replay requires JavaScript enabled in a browser.</noscript>
+</main>
+<script id="motion" type="application/json">@@MOTION@@</script>
+<script>@@PROGRAM@@</script>
+</body>
+</html>

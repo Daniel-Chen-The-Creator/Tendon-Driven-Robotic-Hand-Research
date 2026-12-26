@@ -109,3 +109,9 @@ A second seed, 40221, supplied the same 20 placements to each challenge on B, E,
 [Full group scores](../../results/simulation/motion/summary.csv) and [within-arm changes](../../results/simulation/motion/challenges.csv) include earlier and later pull onset. The [time-step check](../../results/simulation/motion/resolution.csv) halved the step from 0.50 to 0.25 ms for 320 preselected cycles. Neither binary endpoint changed. Maximum absolute differences were 0.08082 mm in peak travel and 0.01609 N in peak load.
 
 The [analysis](../../software/host/motion_analysis.py) independently verifies the 1,400 matched groups, 320 retained traces, timing, signal delay and scores. Every generated trial was replayed through native code. All eight [archived outputs](motion.sha256) can be checked with `python3 software/motion_study.py --audit`. Full reintegration uses `python3 software/motion_study.py --check --workers 4`.
+
+## Paired replay
+
+The [offline viewer](../../results/simulation/motion/replay.html) retains both load histories and all eight arms on V1-3 and V4-3 for every block. It includes the complete study summaries for the primary grid and the 12 challenge conditions. The [frame audit](../../software/tests/motion.test.js) compares the embedded program's CSV output against every archived sample. The first version of the test harness failed to expose two lexical bindings inside its virtual machine. The updated harness retrieves them in the same scope. The page explicitly disables outgoing connections.
+
+Block B illustrates the effect of timing. Under pull on V1-3, F410 first crossed at 3.247 s and reached 11.57 mm. M3 peaked at 4.25 mm. On V4-3, both crossed at 1.475 s. M3 stopped at 12.71 mm while F410 reached the catch. A binary 5 mm score cannot distinguish those two trajectories. The [viewer manifest](motion-viewer.sha256) identifies the reviewed file. The in-browser export writes exactly 650 rows for each arm plus one header.

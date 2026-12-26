@@ -54,3 +54,4 @@ __pycache__/
 !/results/simulation/motion/challenges.csv
 !/results/simulation/motion/resolution.csv
 !/results/simulation/motion/ranges.csv
+!/results/simulation/motion/replay.html

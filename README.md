@@ -16,6 +16,12 @@ python3 software/verify.py
 
 Add `--full` to rescore the archived traces and reconstruct the joint viewer in temporary storage. [Continuous integration](.github/workflows/verify.yml) runs the standard command on pushes to main and pull requests. The [verification notes](docs/reports/optimization.md) document additional edge cases.
 
+## Displacement feedback
+
+The [M3 replay](results/simulation/motion/replay.html) compares the same placement under two controllers, with five digit traces and local CSV export. Download the HTML file and open it in a browser. On block B, switch between placements V1-3 and V4-3 to see two different times of first crossing.
+
+In the [eight-arm study](docs/reports/optimization.md#paired-marker-study), M3 limited downward travel to 5 mm in 275 of 400 synthetic cases. The fixed references 410, 425 and 455 qualified in 246, 300 and 305 cases. M3 improved 29 outcomes relative to 410 and increased mean total normal load during observation by 0.57 N. An independent [challenge grid](results/simulation/motion/challenges.csv) tested marker loss, FSR errors and stronger pulls. The marker is a simulated displacement input.
+
 ## Contact recovery and object motion
 
 The [four-arm comparison](docs/reports/optimization.md#prediction-at-fixed-tuning) separates prediction from the deadband and step divisor. At fixed M2P tuning, prediction lowered mean command variation by 13.11% to 13.37% across three placement seeds. Model returns changed by -6, +104 and +172 out of 33,600 intervals per seed. The [paired data](results/simulation/ablation/contrasts.csv) show opposite effects under positive and negative drift.
