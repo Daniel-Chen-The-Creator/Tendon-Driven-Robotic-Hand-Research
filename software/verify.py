@@ -16,6 +16,7 @@ MANIFESTS = {
     "studies": (30, "64ff3936d9f9200599f21a7bfd891686805e00b302457de0d974a11a1a2c726b"),
 }
 EXTENSIONS = {
+    "spatial": (8, "85178394024971d0236a74330aadbd05c4c4be0e072e23c29853c814008d5413"),
     "timing": (4, "5df244ce6b20800c980dd149ba26a89c67b770d80de2fd4c78ee57c43a702f6b"),
     "motion-viewer": (1, "df2252da26371d6717f4f2dd9ab36577d0c992a233362d33ef7a47a69e574e61"),
     "motion": (8, "d8e7b6a0324c2592b981b76ed48bd34e5fcea8a18334360b33cbcd56aa73e8ef"),
@@ -109,6 +110,7 @@ def main():
         run(sys.executable, "software/motion_study.py", "--audit")
         run(sys.executable, "software/motion_replay.py", "--check")
         run(sys.executable, "software/timing.py", "--audit")
+        run(sys.executable, "software/spatial_study.py", "--audit")
         for study in ("results", "reconstruction", "refinement", "studies"):
             run(sys.executable, f"software/check_{study}.py")
         for artifact in ("analysis", "replay"):

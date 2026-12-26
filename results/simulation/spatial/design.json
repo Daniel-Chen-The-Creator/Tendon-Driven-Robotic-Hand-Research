@@ -1,0 +1,250 @@
+{
+  "origin": "Hypothetical joint model in SI units. No CAD extraction, calibration or physical trials.",
+  "solver": "MuJoCo 3.3.7",
+  "array_library": "NumPy 2.2.6",
+  "blocks": [
+    {
+      "key": "S1",
+      "mass": 0.08,
+      "width": 0.04,
+      "mu": 0.45,
+      "offset": 0
+    },
+    {
+      "key": "S2",
+      "mass": 0.16,
+      "width": 0.045,
+      "mu": 0.5,
+      "offset": 0
+    },
+    {
+      "key": "S3",
+      "mass": 0.18,
+      "width": 0.045,
+      "mu": 0.3,
+      "offset": 0
+    },
+    {
+      "key": "S4",
+      "mass": 0.21,
+      "width": 0.042,
+      "mu": 0.16,
+      "offset": 0
+    },
+    {
+      "key": "S5",
+      "mass": 0.24,
+      "width": 0.05,
+      "mu": 0.32,
+      "offset": 0
+    }
+  ],
+  "height_m": 0.08,
+  "depth_m": 0.09,
+  "nominal_centre_z_m": 0.077,
+  "offsets_um": [
+    -1000,
+    0,
+    1000
+  ],
+  "steps_s": [
+    0.0005,
+    0.00025
+  ],
+  "digits": [
+    "thumb",
+    "index",
+    "middle",
+    "ring",
+    "pinky"
+  ],
+  "digit_dimensions_mm_and_leverage": [
+    [
+      -43,
+      0,
+      [
+        34,
+        26,
+        20
+      ],
+      7.0,
+      1.4
+    ],
+    [
+      43,
+      -32,
+      [
+        40,
+        26,
+        19
+      ],
+      5.8,
+      1.0
+    ],
+    [
+      43,
+      -11,
+      [
+        43,
+        28,
+        20
+      ],
+      6.0,
+      1.0
+    ],
+    [
+      43,
+      11,
+      [
+        41,
+        27,
+        19
+      ],
+      5.9,
+      1.0
+    ],
+    [
+      43,
+      32,
+      [
+        35,
+        24,
+        18
+      ],
+      5.4,
+      1.0
+    ]
+  ],
+  "moment_arms_m": [
+    0.006,
+    0.0045,
+    0.003
+  ],
+  "full_command_excursion_m": [
+    0.0084,
+    0.006,
+    0.006,
+    0.006,
+    0.006
+  ],
+  "arms": [
+    "M0",
+    "M1",
+    "M2R",
+    "M2P",
+    "F410",
+    "F425",
+    "CLOCK",
+    "M3"
+  ],
+  "timing": "20 ms tick. Support removed at 1400 ms. Optional 0.70 N downward pulse at 3200 to 3400 ms. Release at 11400 ms.",
+  "control": "Five C++ controller instances in an isolated process. Each commanded tendon range is 0 to 600.",
+  "load": "Sum of normal forces on a digit's three links at each sampled state, converted with the existing synthetic FSR curve.",
+  "marker": "M3 only. Integer um, one tick delay, 50 um noise half range. Seed 402250 + 10 times block number + offset in mm.",
+  "score": "All sampled centre drops at most 5000 um during unsupported HOLD, full release and no controller fault.",
+  "censoring": "Stop at first fault before applying any new command. Missing endpoints are left blank.",
+  "units": "Angles in milliradians, unit quaternion times 1e6 in wxyz order, normal and shear magnitudes in mN.",
+  "codes": {
+    "fault": [
+      "NONE",
+      "STOP",
+      "SENSOR",
+      "OVERLOAD",
+      "TIMEOUT",
+      "NO_CONTACT"
+    ],
+    "state": [
+      "OPEN",
+      "APPROACH",
+      "CONTACT",
+      "HOLD",
+      "RELEASE",
+      "FAULT"
+    ],
+    "missing_marker": -99999,
+    "invalid_adc": -1,
+    "unavailable_filter": -1
+  },
+  "frames": 650,
+  "columns": [
+    "t_ms",
+    "supported",
+    "pull_mn",
+    "x_um",
+    "y_um",
+    "z_um",
+    "qw_ppm",
+    "qx_ppm",
+    "qy_ppm",
+    "qz_ppm",
+    "palm_mn",
+    "marker_um",
+    "target",
+    "active",
+    "thumb_0_mrad",
+    "thumb_1_mrad",
+    "thumb_2_mrad",
+    "index_0_mrad",
+    "index_1_mrad",
+    "index_2_mrad",
+    "middle_0_mrad",
+    "middle_1_mrad",
+    "middle_2_mrad",
+    "ring_0_mrad",
+    "ring_1_mrad",
+    "ring_2_mrad",
+    "pinky_0_mrad",
+    "pinky_1_mrad",
+    "pinky_2_mrad",
+    "normal_mn_thumb",
+    "normal_mn_index",
+    "normal_mn_middle",
+    "normal_mn_ring",
+    "normal_mn_pinky",
+    "shear_mn_thumb",
+    "shear_mn_index",
+    "shear_mn_middle",
+    "shear_mn_ring",
+    "shear_mn_pinky",
+    "adc_thumb",
+    "adc_index",
+    "adc_middle",
+    "adc_ring",
+    "adc_pinky",
+    "command_thumb",
+    "command_index",
+    "command_middle",
+    "command_ring",
+    "command_pinky",
+    "state_thumb",
+    "state_index",
+    "state_middle",
+    "state_ring",
+    "state_pinky",
+    "fault_thumb",
+    "fault_index",
+    "fault_middle",
+    "fault_ring",
+    "fault_pinky",
+    "filtered_thumb",
+    "filtered_index",
+    "filtered_middle",
+    "filtered_ring",
+    "filtered_pinky",
+    "flags_thumb",
+    "flags_index",
+    "flags_middle",
+    "flags_ring",
+    "flags_pinky",
+    "excursion_um_thumb",
+    "excursion_um_index",
+    "excursion_um_middle",
+    "excursion_um_ring",
+    "excursion_um_pinky",
+    "tension_mn_thumb",
+    "tension_mn_index",
+    "tension_mn_middle",
+    "tension_mn_ring",
+    "tension_mn_pinky"
+  ]
+}

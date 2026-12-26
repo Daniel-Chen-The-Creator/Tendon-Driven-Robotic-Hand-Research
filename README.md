@@ -24,6 +24,10 @@ In the [eight-arm study](docs/reports/optimization.md#paired-marker-study), M3 l
 
 In the [time-only comparison](docs/reports/optimization.md#time-only-control), triggering the same reference change at 1.46 s reproduced all 400 M3 displacement classifications on new placements with nominal lift timing. These data support a benefit from raising the reference under pull. They do not establish a separate retention benefit from measuring displacement.
 
+## Articulated hand
+
+The [MuJoCo model](software/spatial/README.md) uses 15 hinges and five tendons around a freely moving block. In [240 paired cases](results/simulation/spatial/resolution.csv), only six cases at each time step completed release with sampled travel at most 5 mm. Twelve fault classifications changed with the integration step. The simplified geometry is independent of the original CAD assembly. Check its archived data without installing MuJoCo using `python3 software/spatial_study.py --audit`.
+
 ## Contact recovery and object motion
 
 The [four-arm comparison](docs/reports/optimization.md#prediction-at-fixed-tuning) separates prediction from the deadband and step divisor. At fixed M2P tuning, prediction lowered mean command variation by 13.11% to 13.37% across three placement seeds. Model returns changed by -6, +104 and +172 out of 33,600 intervals per seed. The [paired data](results/simulation/ablation/contrasts.csv) show opposite effects under positive and negative drift.

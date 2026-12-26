@@ -76,6 +76,9 @@ def main():
         motion = work / "motion_device"
         build("sim/motion_device.cpp", motion, args.sanitize)
         os.environ["HAND_TEST_MOTION"] = str(motion)
+        spatial = work / "spatial_device"
+        build("spatial/bridge.cpp", spatial, args.sanitize)
+        os.environ["HAND_TEST_SPATIAL"] = str(spatial)
         suite = unittest.defaultTestLoader.discover(str(HERE / "tests"))
         if suite.countTestCases() == 0:
             raise RuntimeError("No host tests discovered")

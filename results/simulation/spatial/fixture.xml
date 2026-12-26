@@ -1,0 +1,129 @@
+<mujoco model="Five-digit tendon fixture">
+  <compiler angle="radian" autolimits="true" />
+  <option timestep="0.0005" gravity="0 0 -9.80665" integrator="implicitfast" cone="elliptic" iterations="80" tolerance="1e-10" impratio="5" />
+  <default>
+    <joint type="hinge" range="-0.03 1.4" armature=".000004" damping=".006" stiffness=".08" solreflimit=".002 1" />
+    <geom density="830" contype="2" conaffinity="1" condim="4" rgba=".68 .81 .92 1" solref=".005 1" solimp=".96 .995 .001" />
+  </default>
+  <worldbody>
+    <light pos=".06 -.2 .4" dir="0 .3 -1" />
+    <camera name="oblique" pos=".27 -.32 .22" xyaxes=".765 .644 0 -.22 .26 .94" fovy="29" />
+    <geom type="box" name="palm" size=".055 .049 .009" pos="0 0 0" rgba=".20 .26 .31 1" />
+    <body name="thumb_0" pos="-0.043 0 0.015">
+      <joint name="thumb_0_bend" axis="0 1 0" />
+      <geom type="capsule" name="thumb_0_pad" fromto="0 0 0 0 0 0.034" size="0.007" />
+      <site name="thumb_0_end" pos="0 0 0.034" size=".001" rgba="0 0 0 0" />
+      <body name="thumb_1" pos="0 0 0.034">
+        <joint name="thumb_1_bend" axis="0 1 0" />
+        <geom type="capsule" name="thumb_1_pad" fromto="0 0 0 0 0 0.026" size="0.007" />
+        <site name="thumb_1_end" pos="0 0 0.026" size=".001" rgba="0 0 0 0" />
+        <body name="thumb_2" pos="0 0 0.026">
+          <joint name="thumb_2_bend" axis="0 1 0" />
+          <geom type="capsule" name="thumb_2_pad" fromto="0 0 0 0 0 0.02" size="0.007" />
+          <site name="thumb_2_end" pos="0 0 0.02" size=".001" rgba="0 0 0 0" />
+        </body>
+      </body>
+    </body>
+    <body name="index_0" pos="0.043 -0.032 0.015">
+      <joint name="index_0_bend" axis="0 -1 0" />
+      <geom type="capsule" name="index_0_pad" fromto="0 0 0 0 0 0.04" size="0.0058" />
+      <site name="index_0_end" pos="0 0 0.04" size=".001" rgba="0 0 0 0" />
+      <body name="index_1" pos="0 0 0.04">
+        <joint name="index_1_bend" axis="0 -1 0" />
+        <geom type="capsule" name="index_1_pad" fromto="0 0 0 0 0 0.026" size="0.0058" />
+        <site name="index_1_end" pos="0 0 0.026" size=".001" rgba="0 0 0 0" />
+        <body name="index_2" pos="0 0 0.026">
+          <joint name="index_2_bend" axis="0 -1 0" />
+          <geom type="capsule" name="index_2_pad" fromto="0 0 0 0 0 0.019" size="0.0058" />
+          <site name="index_2_end" pos="0 0 0.019" size=".001" rgba="0 0 0 0" />
+        </body>
+      </body>
+    </body>
+    <body name="middle_0" pos="0.043 -0.011 0.015">
+      <joint name="middle_0_bend" axis="0 -1 0" />
+      <geom type="capsule" name="middle_0_pad" fromto="0 0 0 0 0 0.043" size="0.006" />
+      <site name="middle_0_end" pos="0 0 0.043" size=".001" rgba="0 0 0 0" />
+      <body name="middle_1" pos="0 0 0.043">
+        <joint name="middle_1_bend" axis="0 -1 0" />
+        <geom type="capsule" name="middle_1_pad" fromto="0 0 0 0 0 0.028" size="0.006" />
+        <site name="middle_1_end" pos="0 0 0.028" size=".001" rgba="0 0 0 0" />
+        <body name="middle_2" pos="0 0 0.028">
+          <joint name="middle_2_bend" axis="0 -1 0" />
+          <geom type="capsule" name="middle_2_pad" fromto="0 0 0 0 0 0.02" size="0.006" />
+          <site name="middle_2_end" pos="0 0 0.02" size=".001" rgba="0 0 0 0" />
+        </body>
+      </body>
+    </body>
+    <body name="ring_0" pos="0.043 0.011 0.015">
+      <joint name="ring_0_bend" axis="0 -1 0" />
+      <geom type="capsule" name="ring_0_pad" fromto="0 0 0 0 0 0.041" size="0.0059" />
+      <site name="ring_0_end" pos="0 0 0.041" size=".001" rgba="0 0 0 0" />
+      <body name="ring_1" pos="0 0 0.041">
+        <joint name="ring_1_bend" axis="0 -1 0" />
+        <geom type="capsule" name="ring_1_pad" fromto="0 0 0 0 0 0.027" size="0.0059" />
+        <site name="ring_1_end" pos="0 0 0.027" size=".001" rgba="0 0 0 0" />
+        <body name="ring_2" pos="0 0 0.027">
+          <joint name="ring_2_bend" axis="0 -1 0" />
+          <geom type="capsule" name="ring_2_pad" fromto="0 0 0 0 0 0.019" size="0.0059" />
+          <site name="ring_2_end" pos="0 0 0.019" size=".001" rgba="0 0 0 0" />
+        </body>
+      </body>
+    </body>
+    <body name="pinky_0" pos="0.043 0.032 0.015">
+      <joint name="pinky_0_bend" axis="0 -1 0" />
+      <geom type="capsule" name="pinky_0_pad" fromto="0 0 0 0 0 0.035" size="0.0054" />
+      <site name="pinky_0_end" pos="0 0 0.035" size=".001" rgba="0 0 0 0" />
+      <body name="pinky_1" pos="0 0 0.035">
+        <joint name="pinky_1_bend" axis="0 -1 0" />
+        <geom type="capsule" name="pinky_1_pad" fromto="0 0 0 0 0 0.024" size="0.0054" />
+        <site name="pinky_1_end" pos="0 0 0.024" size=".001" rgba="0 0 0 0" />
+        <body name="pinky_2" pos="0 0 0.024">
+          <joint name="pinky_2_bend" axis="0 -1 0" />
+          <geom type="capsule" name="pinky_2_pad" fromto="0 0 0 0 0 0.018" size="0.0054" />
+          <site name="pinky_2_end" pos="0 0 0.018" size=".001" rgba="0 0 0 0" />
+        </body>
+      </body>
+    </body>
+    <body name="block" pos="0 0 0.077">
+      <freejoint name="block_pose" />
+      <geom type="box" name="object" size="0.0225 0.045 0.04" contype="1" conaffinity="2" mass="0.16" friction="0.5 0.001 0.0001" priority="2" rgba=".92 .94 .96 1" />
+    </body>
+  </worldbody>
+  <tendon>
+    <fixed name="thumb_excursion">
+      <joint joint="thumb_0_bend" coef="0.0084" />
+      <joint joint="thumb_1_bend" coef="0.0063" />
+      <joint joint="thumb_2_bend" coef="0.0042" />
+    </fixed>
+    <fixed name="index_excursion">
+      <joint joint="index_0_bend" coef="0.006" />
+      <joint joint="index_1_bend" coef="0.0045" />
+      <joint joint="index_2_bend" coef="0.003" />
+    </fixed>
+    <fixed name="middle_excursion">
+      <joint joint="middle_0_bend" coef="0.006" />
+      <joint joint="middle_1_bend" coef="0.0045" />
+      <joint joint="middle_2_bend" coef="0.003" />
+    </fixed>
+    <fixed name="ring_excursion">
+      <joint joint="ring_0_bend" coef="0.006" />
+      <joint joint="ring_1_bend" coef="0.0045" />
+      <joint joint="ring_2_bend" coef="0.003" />
+    </fixed>
+    <fixed name="pinky_excursion">
+      <joint joint="pinky_0_bend" coef="0.006" />
+      <joint joint="pinky_1_bend" coef="0.0045" />
+      <joint joint="pinky_2_bend" coef="0.003" />
+    </fixed>
+  </tendon>
+  <actuator>
+    <position name="thumb_pull" tendon="thumb_excursion" kp="3000" kv="12" ctrlrange="0 .014" forcerange="0 36" />
+    <position name="index_pull" tendon="index_excursion" kp="3000" kv="12" ctrlrange="0 .014" forcerange="0 36" />
+    <position name="middle_pull" tendon="middle_excursion" kp="3000" kv="12" ctrlrange="0 .014" forcerange="0 36" />
+    <position name="ring_pull" tendon="ring_excursion" kp="3000" kv="12" ctrlrange="0 .014" forcerange="0 36" />
+    <position name="pinky_pull" tendon="pinky_excursion" kp="3000" kv="12" ctrlrange="0 .014" forcerange="0 36" />
+  </actuator>
+  <equality>
+    <weld name="support" body1="block" solref=".004 1" solimp=".99 .999 .001" />
+  </equality>
+</mujoco>

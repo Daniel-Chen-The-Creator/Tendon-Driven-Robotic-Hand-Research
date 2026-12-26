@@ -1,4 +1,5 @@
 __pycache__/
+/.venv-spatial/
 *.py[cod]
 .DS_Store
 /results/simulation/*
@@ -61,3 +62,13 @@ __pycache__/
 !/results/simulation/timing/trials.csv
 !/results/simulation/timing/summary.csv
 !/results/simulation/timing/paired.csv
+!/results/simulation/spatial/
+/results/simulation/spatial/*
+!/results/simulation/spatial/design.json
+!/results/simulation/spatial/fixture.xml
+!/results/simulation/spatial/frames.csv.gz
+!/results/simulation/spatial/sampling.csv.gz
+!/results/simulation/spatial/sampling.csv
+!/results/simulation/spatial/trials.csv
+!/results/simulation/spatial/summary.csv
+!/results/simulation/spatial/resolution.csv

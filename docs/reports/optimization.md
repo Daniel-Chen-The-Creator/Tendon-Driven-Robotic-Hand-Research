@@ -134,3 +134,16 @@ At nominal lift the [paired table](../../results/simulation/timing/paired.csv) h
 The original benefit over F410 can therefore be reproduced with a scheduled reference change at nominal timing. The marker did reduce loading in some trials. The data do not establish that its measurement improved retention relative to the schedule. These comparisons provide no calibrated physical load limits.
 
 Of the 4,800 executions in the [timing archive](timing.sha256), 800 reproduce earlier primary M3 and F410 outcomes. They are counted once when describing independent cases. Run `python3 software/timing.py --audit` to check identities, repeated outcomes, matched histories and [summary rows](../../results/simulation/timing/summary.csv).
+
+## Articulated transfer study
+
+The [three-dimensional fixture](../../software/spatial/README.md) has 15 flexion joints, five tendons and a free block. It uses a static palm below the block. The eight arms encounter five block specifications, three initial offsets and two load histories. Each of 240 scenarios was integrated at both 0.50 and 0.25 ms. A qualifying trial completed release without a fault and never exceeded 5 mm of sampled centre drop in HOLD. The [archive](spatial.sha256) contains 300,516 frames across the two grids.
+
+The initial diagnostic combined updated joint positions with a cached contact solution from the preceding substep. Reconstructing tendon excursion from the stored joint angles gave a maximum discrepancy of 18.6 µm, beyond the 11 µm rounding allowance. The thumb reached 807 counts at 1.48 s and the controller stopped. Recomputing the dynamics at the observation time reduced the discrepancy to 7.0 µm. The same development trial peaked at 780 counts and completed release. Both [diagnostic records](../../results/simulation/spatial/sampling.csv) are preserved.
+
+| Integration step | Scheduled | Completed | Qualified | Thumb overload | Observed palm contact in HOLD |
+|---|---:|---:|---:|---:|---:|
+| 0.50 ms | 240 | 232 | 6 | 8 | 137 |
+| 0.25 ms | 240 | 228 | 6 | 12 | 131 |
+
+All six qualifications were M0 on the lightest block, S1. Neither M3 nor the other feedback arms reproduced the high planar qualification counts. Geometry, actuation, load sensing and sampling differ between the two models, so the experiment does not isolate any one cause. Of 224 pairs completing both grids, the median absolute difference in peak drop was 0.0265 mm and the largest was 0.546 mm. No qualification changed. The [paired trial data](../../results/simulation/spatial/resolution.csv) include 12 discordant fault classifications. The binary qualification therefore hides sensitivity in the first 100 ms after support removal.
