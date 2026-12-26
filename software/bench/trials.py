@@ -1,6 +1,7 @@
 """Prospective blocked design and trial-level analysis. Empty slots have no outcome."""
 
 from collections import Counter
+import csv
 from itertools import product
 import json
 import math
@@ -51,6 +52,7 @@ TELEMETRY = (
     "fault_code",
 )
 INVALID = ("video_missing", "telemetry_missing", "sync_failure", "fixture_error", "disturbance_error")
+STATES = frozenset(("OPEN", "APPROACH", "CONTACT", "HOLD", "RELEASE", "FAULT"))
 CONFIG = dict(
     source="pending",
     hardware_revision="",
@@ -225,35 +227,44 @@ def evidence(root, row, used, valid):
         for field in ("telemetry", "video"):
             need(row["invalid_reason"] != field + "_missing" or field not in files, "Recording is present")
         if "telemetry" in files:
-            # Incomplete raw files are retained. A readable fault must not vanish as an exclusion.
+            # A malformed suffix must never erase a fault in an earlier, readable frame.
             try:
                 partial = read(files["telemetry"], TELEMETRY)
-            except (ValueError, UnicodeError):
-                partial = []
+            except (ValueError, csv.Error) as exc:
+                raise ValueError("Damaged telemetry requires manual review before exclusion") from exc
+            need(all(r["trial_id"] == row["trial_id"] for r in partial), "Mismatched telemetry")
+            need(all(r["state"] in STATES for r in partial), "Unknown telemetry state")
             need(
-                all(r["fault_code"] in ("", "NONE") and r["state"] != "FAULT" for r in partial),
+                all(r["fault_code"] == "NONE" and r["state"] != "FAULT" for r in partial),
                 "A recorded fault cannot be excluded",
             )
         return {}
     raw = read(files["telemetry"], TELEMETRY)
     need(raw, "No telemetry")
-    last, faults, peak = None, set(), 0
+    duration = integer(row["unsupported_ms"])
+    last, last_scored, fault, peak = None, None, "NONE", 0
     for frame in raw:
         need(frame["trial_id"] == row["trial_id"], "Mismatched telemetry")
         t = integer(frame["elapsed_ms"])
         need(t == 0 if last is None else 0 < t - last <= 25, "Missing telemetry or clock reset")
         last = t
-        state = label(frame["state"])
-        need(state != "FAULT" or frame["fault_code"] != "NONE", "Fault state without a code")
-        if label(frame["fault_code"]) != "NONE":
-            faults.add(frame["fault_code"])
+        state, code = frame["state"], label(frame["fault_code"])
+        need(state in STATES, "Unknown telemetry state")
+        need((state == "FAULT") == (code != "NONE"), "Inconsistent state and fault code")
+        in_window = t <= duration
+        if in_window:
+            need(state in ("HOLD", "FAULT"), "Expected HOLD or a terminal fault during the trial")
+            need(fault == "NONE" or fault == code, "First fault must remain latched")
+            last_scored, fault = t, code
         for d in DIGITS:
-            peak = max(peak, integer(frame["adc_" + d], 0, 1023))
+            adc = integer(frame["adc_" + d], 0, 1023)
+            if in_window:
+                peak = max(peak, adc)
             integer(frame["filtered_" + d], -1, 1023)
         for d in ("rotation", *DIGITS):
             integer(frame["command_" + d], 0, 1000)
-    need(last + 25 >= int(row["unsupported_ms"]), "Telemetry does not cover unsupported time")
-    need(faults == ({row["fault_code"]} if row["fault_code"] != "NONE" else set()), "Fault mismatch")
+    need(last_scored is not None and last_scored + 25 >= duration, "Telemetry does not cover unsupported time")
+    need(fault == row["fault_code"], "Fault mismatch")
     return dict(peak_adc=peak)
 
 

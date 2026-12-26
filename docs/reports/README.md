@@ -6,6 +6,7 @@ All results in these reports come from a deterministic five-finger simulation. P
 
 | Document | Scope |
 |---|---|
+| [Control and measurement checks](optimization.md) | Reproduced edge cases, corrected scoring rules and verification evidence. |
 | [Contact recovery and object motion in a tendon-driven hand](grasp-study-draft.pdf) | Eight-page research draft on M2P, sensor uncertainty, five-finger mechanics, parameter sensitivity and the proposed physical comparison. |
 | [Methods, data and verification](grasp-study.md) | Controller equations, kinetics, observation rules, adverse results, regression checks and the [30-file manifest](studies.sha256). |
 | [Contact recovery under bounded feedback](m2-refinement.pdf) | Four pages on SIM-058 and SIM-070, the effect of one additional command, controller selection and seven disturbance amplitudes. |

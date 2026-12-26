@@ -280,7 +280,8 @@ class TrialAccounting(Temporary):
             video.write_bytes(("SYNTHETIC" + trial_id).encode())
             data = video.with_suffix(".csv")
             point = dict.fromkeys(TELEMETRY, 100)
-            point.update(trial_id=trial_id, state="HOLD", fault_code=r["fault_code"])
+            point.update(trial_id=trial_id, state="HOLD" if r["fault_code"] == "NONE" else "FAULT",
+                         fault_code=r["fault_code"])
             save(data, [dict(point, elapsed_ms=i) for i in range(0, int(r["unsupported_ms"]) + 1, 20)])
             r.update(
                 video=video.name,
@@ -289,6 +290,80 @@ class TrialAccounting(Temporary):
                 telemetry_sha256=digest(data),
             )
         return r
+
+    def edited_trace(self, root, attempt, edit, trailing=b""):
+        path = root / attempt["telemetry"]
+        rows = read(path, TELEMETRY)
+        edit(rows)
+        update(path, rows, TELEMETRY)
+        if trailing:
+            with path.open("ab") as target:
+                target.write(trailing)
+        record = dict(attempt, telemetry_sha256=digest(path))
+        update(root / "attempts.csv", [record], ATTEMPTS)
+        return audit(root)[0][0]
+
+    def test_hold_requires_an_uninterrupted_legal_state(self):
+        root = self.prospective()
+        for state in ("OPEN", "UNDEFINED", "RELEASE", "APPROACH", "CONTACT"):
+            with self.subTest(state=state), self.assertRaisesRegex(ValueError, "state|HOLD"):
+                self.edited_trace(root, self.attempt(state), lambda rows: rows[250].update(state=state))
+        for state in ("OPEN", "UNDEFINED"):
+            def replace_all(rows):
+                for row in rows:
+                    row["state"] = state
+            with self.subTest(entire=state), self.assertRaises(ValueError):
+                self.edited_trace(root, self.attempt(state + "all"), replace_all)
+
+    def test_fault_latches_and_remains_a_negative_outcome(self):
+        root = self.prospective()
+        event = self.attempt("F", fault_code="STOP", unsupported_ms=500)
+        def truncate_fault(rows):
+            rows[-1].update(state="HOLD", fault_code="NONE")
+        with self.assertRaisesRegex(ValueError, "latched"):
+            self.edited_trace(root, event, truncate_fault)
+        with self.assertRaisesRegex(ValueError, "state"):
+            self.edited_trace(root, self.attempt("G"), lambda rows: rows[4].update(fault_code="STOP"))
+        early = self.attempt("H", fault_code="STOP", unsupported_ms=500)
+        def terminal(rows):
+            for frame in rows[:-1]:
+                frame.update(state="HOLD", fault_code="NONE")
+        result = self.edited_trace(root, early, terminal)
+        self.assertEqual((result["status"], result["success"], result["fault"]), ("valid", 0, 1))
+
+    def test_partial_fault_cannot_disappear_from_exclusion(self):
+        root = self.prospective()
+        for i, suffix in enumerate((b"T,10020,2\n", b'"unclosed', b"\xff\n")):
+            item = dict(self.attempt(f"T{i}"), invalid_reason="sync_failure")
+            with self.subTest(i=i), self.assertRaisesRegex(ValueError, "review|recorded fault"):
+                self.edited_trace(root, item,
+                                  lambda rows: rows[0].update(state="FAULT", fault_code="STOP"),
+                                  suffix)
+
+    def test_excluded_telemetry_still_needs_the_right_recording(self):
+        root = self.prospective()
+        item = dict(self.attempt("T"), invalid_reason="sync_failure")
+        with self.assertRaisesRegex(ValueError, "Mismatched"):
+            self.edited_trace(root, item, lambda rows: rows[0].update(trial_id="OTHER"))
+
+    def test_post_roll_is_validated_but_does_not_change_the_peak(self):
+        root = self.prospective()
+        def append_peak(rows):
+            rows[-1].update(adc_middle="421")
+            rows.append(dict(rows[-1], elapsed_ms=10020, state="RELEASE", adc_middle="999"))
+        report = self.edited_trace(root, self.attempt("T"), append_peak)
+        self.assertEqual((report["peak_adc"], report["success"]), (421, 1))
+        with self.assertRaisesRegex(ValueError, "Invalid integer"):
+            self.edited_trace(root, self.attempt("U"),
+                              lambda rows: rows.append(dict(rows[-1], elapsed_ms=10020, adc_index=1024)))
+
+    def test_post_roll_cannot_mask_missing_hold_coverage(self):
+        root = self.prospective()
+        def late(rows):
+            del rows[-3:]
+            rows.append(dict(rows[-1], elapsed_ms=10020, state="OPEN"))
+        with self.assertRaisesRegex(ValueError, "Missing telemetry"):
+            self.edited_trace(root, self.attempt("T"), late)
 
     def test_schedule_and_no_frozen_hardware_claim(self):
         for methods in (METHODS, METHODS[:2]):

@@ -16,10 +16,13 @@ The [physical trial audit](../../software/bench/trials.py) separates missing slo
 
 ## Verification
 
+Six additional [trial accounting tests](../../software/tests/test_bench.py) used temporary synthetic recordings. All-OPEN traces, unknown states and a STOP followed by a damaged row now stop analysis. A valid terminal fault still counts as a failed trial. A peak of 999 counts recorded 20 ms after a 10 s trial left the in-window peak unchanged. The [audit report](../reports/optimization.md#trial-evidence) defines the observation window.
+
 The [interval table](../../results/simulation/reconstruction/intervals.csv) records every opportunity. A missing return has a zero return flag and a blank onset. An immediate return has onset zero. The audit retains both missed M2 intervals in the 400-interval denominator.
 
 ```sh
 python3 software/check_reconstruction.py
+python3 software/run.py --test-only
 ```
 
 ## Remaining work
