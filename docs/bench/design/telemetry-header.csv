@@ -1,0 +1,1 @@
+trial_id,elapsed_ms,adc_thumb,adc_index,adc_middle,adc_ring,adc_pinky,filtered_thumb,filtered_index,filtered_middle,filtered_ring,filtered_pinky,command_rotation,command_thumb,command_index,command_middle,command_ring,command_pinky,state,fault_code

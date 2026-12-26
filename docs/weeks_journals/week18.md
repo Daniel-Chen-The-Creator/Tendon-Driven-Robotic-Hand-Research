@@ -14,6 +14,8 @@ Which perturbations reveal the limits of bounded feedback?
 
 [refine.py](../../software/refine.py) repeats the original grid and reconstructed placements with M2R alongside the historical modes. It then runs M2 and M2R on 20 further placements from seed 40214 at seven scales. The [case analysis](../reports/m2-refinement.pdf) identifies the command increment that preceded each missed return.
 
+The [uncertainty model](../../software/sim/uncertainty.py) crosses six gap multipliers and 14 sensor profiles. The [twofold diagnostic](../../results/simulation/robustness/twofold.csv) identifies 179 misses outside the steady travel envelope for each mode. The [mechanical sensitivity grid](../../results/simulation/mechanics/sensitivity.csv) varies mass and friction at fixed dimensions in 800 runs.
+
 ## Verification
 
 The Python model returned in 400 of 400 intervals at the original amplitude and in 203 at twice that amplitude. In the separate virtual placement study the native M2 controller met the criterion in 398 of 400 intervals. The two remaining intervals each reached eight consecutive samples in band.
@@ -25,8 +27,10 @@ python3 software/check_results.py
 python3 software/check_reconstruction.py
 python3 software/refine.py --check
 python3 software/check_refinement.py
+python3 software/check_studies.py
+python3 software/study_analysis.py --check
 ```
 
 ## Remaining work
 
-Sensor drift, friction and mechanical wear remain outside these simulations. Physical robustness requires independent placements and a measurement of object motion.
+Noise, drift, latency and friction have been studied in simulation. Mechanical wear, actual sensor drift, and independent physical displacement measurements remain open.

@@ -1,0 +1,19 @@
+{
+  "source": "pending",
+  "hardware_revision": "",
+  "firmware_commit": "",
+  "config_id": "",
+  "calibration_id": "",
+  "feedback_mode": "",
+  "limit_mm": null,
+  "hold_ms": 10000,
+  "seed": 40217,
+  "methods": [
+    "M0",
+    "M1",
+    "FEEDBACK"
+  ],
+  "pilot_signoff": "",
+  "protocol_id": "",
+  "predictions_included": false
+}

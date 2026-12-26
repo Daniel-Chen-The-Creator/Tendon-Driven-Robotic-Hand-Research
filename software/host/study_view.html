@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<title>Grasp dynamics | Tendon-driven hand</title>
+<style>
+:root{color-scheme:light;--ink:#101114;--gray:#53606c;--rule:#dbe2e7;--paper:#f5f8fa;--pale:#e0f2ff;--blue:#2672a4;--bright:#73b8e5}
+*{box-sizing:border-box}
+body{margin:0;background:white;color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1120px,94%);margin:0 auto;padding-bottom:36px}
+header,nav,.controls,.transport,.bar,.links{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header{justify-content:space-between;padding:23px 0 18px;border-bottom:1px solid var(--rule)}
+header strong{font-size:16px;letter-spacing:-.3px}
+header small{font-size:13px;color:var(--gray);margin-left:12px}
+nav{gap:2px;background:var(--paper);padding:3px;border-radius:13px}
+button,select{font:inherit;font-size:14px;font-weight:500;color:var(--ink);background:#fff;border:1px solid var(--rule);border-radius:10px;min-height:36px;cursor:pointer;padding:6px 12px;max-width:100%}
+button:hover,select:hover{background:var(--pale)}
+select,select:hover,.bar select{appearance:none;-webkit-appearance:none;padding-right:26px;
+background-image:linear-gradient(45deg,transparent 50%,#4c5962 50%),linear-gradient(135deg,#4c5962 50%,transparent 50%);
+background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--bright);outline-offset:3px}
+nav button{border:0;background:transparent}
+button[aria-pressed=true],.primary{background:var(--ink);color:white}
+.primary:hover{background:#273444}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+h1{font-size:clamp(30px,4.3vw,50px);letter-spacing:-.052em;font-weight:600;line-height:1.08}
+h2{font-weight:600;font-size:19px;letter-spacing:-.45px}
+.title{margin:28px 0 22px}
+.title p,.note,footer{color:var(--gray)}
+.title p{font-size:15px;margin-top:8px}
+label{font-size:13px;color:var(--gray);display:grid;gap:5px;min-width:0;flex:1}
+.controls{align-items:end;padding-bottom:22px;gap:12px}
+#stressLabel{flex:1.85}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);padding:17px 0;border-block:1px solid var(--rule);margin-bottom:22px}
+.stats div{padding-left:20px;border-left:1px solid var(--rule)}
+.stats div:first-child{padding-left:0;border-left:none}
+.stats span{font-size:13px;color:var(--gray);display:block}
+.stats strong{font-size:clamp(21px,2.7vw,33px);font-weight:500;line-height:1.3;letter-spacing:-.042em;display:block}
+.stats em{font-style:normal;font-size:15px;letter-spacing:normal;color:var(--gray)}
+#display{display:grid;grid-template-columns:32% 1fr;gap:26px;align-items:stretch}
+#scene{background:var(--paper);border-radius:17px;padding:16px 15px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+#drawing{width:100%;height:265px;display:block;margin:auto}
+#drawing text,#chart text{font-family:inherit}
+#plots{min-width:0;padding:3px 0}
+.bar{justify-content:space-between;gap:8px}
+.bar select{min-height:32px;font-size:13px;padding:3px 7px}
+.bar span,.note,footer,small{font-size:13px;line-height:1.45}
+#legend{display:flex;gap:8px 16px;min-height:33px;flex-wrap:wrap;align-items:center;color:var(--gray);padding:4px 0}
+#legend span{font-size:13px;white-space:nowrap;display:inline-flex;gap:5px;align-items:center}
+#chart{width:100%;height:244px;display:block;touch-action:pan-y;cursor:crosshair;overflow:visible}
+#sceneCaption{min-height:38px}
+#state{color:var(--blue);font-weight:500}
+.transport{gap:10px;background:var(--paper);border-radius:14px;padding:12px 16px;margin-top:17px}
+#play{min-width:78px}
+#scrub{min-width:90px;width:100%;flex:1;cursor:ew-resize;accent-color:var(--ink)}
+#time{font-size:17px;font-weight:600;min-width:69px;text-align:center}
+.links{margin:12px 0 24px;gap:6px 10px}
+.links button{min-height:32px;font-size:13px;padding:4px 10px}
+.links span{color:var(--gray);font-size:13px}
+section.readout{border-top:1px solid var(--rule);padding-top:18px;margin-top:15px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+table{border-collapse:collapse;width:100%;text-align:right;line-height:1.25;margin:12px 0;font-size:14px}
+th,td{padding:10px 7px;border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--gray);font-weight:500}
+td{white-space:nowrap}
+tr.focus{background:var(--pale)}
+td button{font-size:inherit;font-weight:500;padding:1px 5px;min-height:24px;border:none;background:transparent;text-align:left}
+td button:hover{text-decoration:underline}
+details{margin:20px 0;border-top:1px solid var(--rule);padding-top:15px}
+summary{font-size:17px;font-weight:600;cursor:pointer}
+details .note{margin:8px 0}
+#grid{max-width:880px}
+#grid td{padding:8px 10px}
+#grid button{padding:5px 9px}
+#grid button[aria-pressed=true]{background:var(--ink)}
+#loadError{padding:12px;background:var(--pale)}
+footer{margin-top:23px;padding-top:15px;border-top:1px solid var(--rule)}
+@media(max-width:920px){.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#stressLabel{grid-column:span 2}#display{gap:16px;grid-template-columns:36% 1fr}.two{gap:15px}
+th,td{padding:8px 4px}table{font-size:13px}.stats div{padding-left:10px}}
+@media(max-width:760px){main{width:92%}header{padding:15px 0;gap:15px}nav{width:100%}nav button{flex:1}
+.title{margin:21px 0 16px}.controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding-bottom:16px}
+#display,.two{grid-template-columns:1fr}#scene{padding:10px 13px}#drawing{height:213px}#sceneCaption{min-height:0}
+.stats{grid-template-columns:1fr 1fr;gap:14px 0;padding:13px 0;margin-bottom:15px}
+.stats div:nth-child(3){border:none;padding-left:0}.stats strong{font-size:26px}
+#chart{height:222px}.transport{padding:12px;gap:7px}#scrub{order:-1;flex:1 1 100%}#time{flex:1}
+.bar h2,h2{font-size:17px}#grid td{padding:7px 4px}.links{gap:6px}button,select{padding:6px 9px}
+#grid{font-size:12px}#grid button{padding:4px 6px}}
+@media(max-width:385px){header small{margin-left:4px}header strong{font-size:14px}
+nav button{font-size:13px}td,th{font-size:11px;padding:8px 2px}.stats span{font-size:12px}.stats strong{font-size:22px}
+#grid td{padding:6px 2px}#grid button{font-size:11px;padding:4px}#time{min-width:56px;font-size:15px}
+#play{min-width:55px}.transport button{padding:6px 8px}}
+.bar select,select{padding-right:27px}
+@media(max-width:760px){
+  .controls #stressLabel{order:2}
+  #plots .bar h2{flex:1 1 100%}
+  #plots .bar select{flex:1}
+  .transport select{padding-right:27px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main>
+<header><div><strong>Tendon-driven hand</strong><small>Simulation data</small></div>
+<nav aria-label="Study"><button id="movement" aria-pressed="true">Object motion</button><button id="response" aria-pressed="false">Contact response</button></nav>
+</header>
+<div class="title"><h1 id="title">Object motion</h1><p id="description"></p></div>
+<noscript>Enable JavaScript to replay the local dataset.</noscript>
+<p id="loadError" role="alert" hidden></p>
+<div class="controls">
+<label id="objectLabel">Block<select id="object"></select></label>
+<label id="conditionLabel">Condition<select id="condition"></select></label>
+<label id="scaleLabel" hidden>Gap multiplier<select id="scale"></select></label>
+<label id="stressLabel">Added noise, final bias, delay<select id="stress"></select></label>
+<label>Placement<select id="placement"></select></label>
+<label>Controller<select id="mode"></select></label>
+<label>Finger<select id="digit"></select></label>
+</div>
+<div class="stats" id="stats"></div>
+<div id="display">
+<section id="scene">
+<div class="bar"><h2 id="sceneTitle">Contact geometry</h2><span id="state"></span></div>
+<svg id="drawing" viewBox="0 0 300 260" role="img" aria-label="Current simulated contact state"></svg>
+<p class="note" id="sceneCaption"></p>
+</section>
+<section id="plots"><div class="bar"><h2 id="chartTitle">Downward travel</h2>
+<select id="signal" aria-label="Trace"></select><select id="window" aria-label="Viewing window"></select></div>
+<div id="legend"></div>
+<svg id="chart" role="img" aria-label="Time series for the selected trials"></svg>
+<p class="note" id="caption"></p></section>
+</div>
+<div class="transport">
+<button id="play" class="primary">Play</button><button id="home">Start</button>
+<input id="scrub" type="range" min="0" max="649" value="165" step="1" aria-label="Sample time">
+<output id="time" for="scrub">3.30 s</output>
+<select id="speed" aria-label="Playback speed"><option value=".1">0.1×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+</div>
+<div id="events" class="links"></div>
+<div class="two">
+<section class="readout"><h2 id="leftTitle">Contact readings</h2><table id="channels"></table><p id="leftNote" class="note"></p></section>
+<section class="readout"><h2 id="rightTitle">Run outcomes</h2><table id="scores"></table><p id="rightNote" class="note"></p></section>
+</div>
+<details open><summary id="gridTitle"></summary><p id="gridIntro" class="note"></p><table id="grid"></table><p id="gridNote" class="note"></p></details>
+<details><summary>Methods and interpretation</summary><p class="note" id="methods"></p>
+<p class="note">Each sample spans 20 ms. Use the time slider or click a trace to seek. Left and right arrows step through the samples. Space toggles playback outside form controls. This page uses embedded data and requires no network connection.</p>
+</details>
+<footer id="source"></footer>
+</main>
+<script id="study" type="application/json">@@STUDY@@</script>
+<script>
+'use strict';
+const $ = id=>document.getElementById(id);
+const data=JSON.parse($('study').textContent);
+const pad=n=>String(n).padStart(2,'0');
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const fixed=(v,k=2)=>Number(v).toFixed(k);
+const sec=ms=>ms==null?'—':fixed(ms/1000)+' s';
+const ink='#101114',blue='#2672a4',gray='#6d7a85',pale='#d5ecfc';
+const tickCount=data.frames, allModes=['M0','M1','M2R','M2P'], revised=allModes.slice(2);
+const modesLabel={M0:'Fixed',M1:'Contact stop',M2R:'Revised',M2P:'Predictive'};
+const edges=[160,260,350,450,570];
+let physical=true,at=165,key='',mode='M2P',digit='index',traces={},ready=false;
+let ticket=0,animation=0,playing=false,from=0,until=649,activeCurves=[],plotBounds=null;
+let loading,requestedMotionStress=0,requestedSignalStress=3;
+
+function options(id,items,value) {
+  const el=$(id);
+  el.innerHTML=items.map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('');
+  el.value=String(value);
+}
+function formatStress(i) {
+  const [a,b,l]=data.stress[i];
+  return i===0?'No added error':'±'+a+'  /  '+(b>0?'+':'')+b+'  /  '+l+' ms';
+}
+function setControls(switchStudy) {
+  $('movement').setAttribute('aria-pressed',String(physical));
+  $('response').setAttribute('aria-pressed',String(!physical));
+  $('objectLabel').hidden=$('conditionLabel').hidden=!physical;
+  $('scaleLabel').hidden=physical;
+  const testB=physical && $('object').value==='B';
+  $('stressLabel').hidden=physical && !testB;
+  const selected=physical?(testB?requestedMotionStress:0):requestedSignalStress;
+  options('stress',data.stress.map((v,i)=>[i,formatStress(i)]),selected);
+  const allowed=physical && !selected?allModes:revised;
+  options('mode',allowed.map(m=>[m,m]),allowed.includes(mode)?mode:'M2P');
+  const plots=physical?[['drop','Drop'],['normal','Normal load'],['slip','Slip'],['adc','Contact'],['closure','Closure']]:
+        [['adc','Contact'],['closure','Closure'],['filtered','Filter'],['error','Sensor error']];
+  const panes=physical?[['full','Full cycle'],['hold','Hold'],['lift','Release jig'],['pull','Pull window']]:
+        [['full','Full cycle'],['hold','Hold'],...edges.slice(0,-1).map(v=>[v,'From '+sec(v*20)])];
+  if(switchStudy) {
+    options('signal',plots,plots[0][0]);
+    options('window',panes,physical?'full':'160');
+  }
+  $('title').textContent=physical?'Object motion':'Contact response';
+  $('description').textContent=physical?
+    'Five fingers act on one planar block. Compare downward travel under gravity and a brief pull.':
+    'Compare the model signal with the delayed or biased readings available to the controller.';
+  $('sceneTitle').textContent=physical?'Contact geometry':'Finger readings';
+  $('leftTitle').textContent=physical?'Contact readings':'Sensor channels';
+  $('rightTitle').textContent=physical?'Run outcomes':'Recovery after each step';
+  $('gridTitle').textContent=physical?'Mass and friction at fixed geometry':'Recovery by disturbance amplitude';
+  $('methods').textContent=physical?
+    'The support is removed at 1.40 s and restored at 11.40 s. A pull adds 0.70 N from 3.20 to 3.40 s unless the block has already been caught. The block stops at 20 mm. Palm supports are passive. Contact markers denote pad elevations, with load encoded by bar length. Slip is cumulative tangential spring projection. Displacement and angle are shown to 0.001 mm and 0.001°, force to 0.001 N and slip to 0.01 mm. The 5 mm criterion describes simulated travel alone.':
+    'The baseline includes deterministic jitter. Added noise is bounded uniform integer noise. Bias ramps over the hold. Delay acts on the combined reading. The first ten consecutive samples from 388 through 412 ADC counts define recovery. Onset is measured from the step to the first qualifying sample. A dash denotes no qualifying run before the next edge. Closure uses normalized command units.';
+  const jumps=physical?[[70,'Release jig'],[160,'Pull starts'],[170,'Pull ends'],[570,'Support']]:
+                       [[70,'Hold'],[160,'Gap opens'],[260,'Restore'],[350,'Gap narrows'],[450,'Restore'],[570,'Release']];
+  $('events').innerHTML='<span>Jump to</span>'+jumps.filter(([t])=>!physical||$('condition').value==='pull'||![160,170].includes(t))
+    .map(([t,label])=>'<button data-time="'+t+'">'+label+' · '+sec(20*t)+'</button>').join('');
+}
+function scenario() {
+  const stress=+$('stress').value, suffix=$('placement').value;
+  if (!physical) return 'U'+$('scale').value+'-'+pad(stress)+'-'+suffix;
+  return (stress?'I'+pad(stress)+'-':'')+$('object').value+'-'+$('condition').value+'-'+suffix;
+}
+async function decode(encoded,mech) {
+  const binary=atob(encoded);
+  const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+  const inflated=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const view=new DataView(await new Response(inflated).arrayBuffer());
+  const columns=mech?data.mechanical.concat(data.digital):data.digital;
+  if (view.byteLength!==2*tickCount*columns.length) throw new Error('Invalid block length');
+  let pos=0,out={};
+  for (const [name,scale] of columns) {
+    let value=0;
+    const series=new Float64Array(tickCount);
+    for(let i=0;i<tickCount;i++) {
+      value+=view.getInt16(pos,true);
+      pos+=2;
+      series[i]=value/scale;
+    }
+    out[name]=series;
+  }
+  return out;
+}
+async function loadTrial(switchStudy=false) {
+  stop();
+  const version=++ticket;
+  ready=false;
+  $('loadError').hidden=true;
+  $('play').disabled=true;
+  setControls(switchStudy);
+  key=scenario();
+  mode=$('mode').value;
+  digit=$('digit').value;
+  $('state').textContent='Loading';
+  try {
+    const source=(physical?data.motion:data.signals)[key];
+    const decoded=await Promise.all(Object.entries(source).map(async ([m,code])=>[m,await decode(code,physical)]));
+    if(version!==ticket)return;
+    traces=Object.fromEntries(decoded);
+    ready=true;
+    $('play').disabled=false;
+    redraw();
+  } catch(error) {
+    if(version!==ticket)return;
+    $('state').textContent='Unavailable';
+    $('loadError').hidden=false;
+    $('loadError').textContent=typeof DecompressionStream==='undefined'?
+      'This viewer requires a browser with built-in gzip decompression.':
+      'The selected dataset could not be decoded. Check the local HTML file.';
+    $('stats').innerHTML=$('chart').innerHTML=$('drawing').innerHTML='';
+  }
+}
+function changeStudy(toMotion) {
+  if(physical===toMotion)return;
+  physical=toMotion;
+  at=physical?165:180;
+  loading=loadTrial(true);
+}
+function score(values,a,b) {
+  let run=0;
+  for(let i=a;i<b;i++) {
+    run=values[i]>=388 && values[i]<=412?run+1:0;
+    if(run===10)return (i-a-9)*20;
+  }
+  return null;
+}
+function currentBlock(){return data.design.objects.find(o=>o.key===$('object').value)}
+function text(x,y,t,size=12,color=ink,align='middle',weight=400) {
+  return '<text x="'+x+'" y="'+y+'" text-anchor="'+align+'" font-size="'+size+'" font-weight="'+weight+'" fill="'+color+'">'+t+'</text>';
+}
+function line(x,y,u,v,c,w=1,dash='') {
+  return '<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'" stroke-linecap="round"/>';
+}
+function box(x,y,w,h,fill,rx=0) {
+  return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'"/>';
+}
+function blockView(t) {
+  const obj=currentBlock(), d=data.design, scale=1.79;
+  const width=obj.width*1000*scale, height=obj.height*1000*scale;
+  const x=150+t.x_mm[at]*scale,z=106+t.drop_mm[at]*scale,angle=t.tilt_deg[at];
+  const floor=106+height/2+20*scale, ground=floor-15*scale;
+  const caught=t.caught[at]===1;
+  let html=line(84,floor,216,floor,gray,2)+text(150,floor+15,'20 mm catch',11,gray);
+  html+=line(76,ground,224,ground,blue,1,'4 4')+text(232,ground+4,'5 mm',11,blue,'start');
+  html+='<rect x="'+(150-width/2)+'" y="'+(106-height/2)+'" width="'+width+'" height="'+height+'" fill="none" stroke="#99abb6" stroke-dasharray="4 4" rx="3"/>';
+  if(at<=570||caught){
+    html+='<g transform="translate('+x+' '+z+') rotate('+angle+')">'+box(-width/2,-height/2,width,height,caught?'#e0e5ea':pale,3);
+    html+='<rect x="'+(-width/2)+'" y="'+(-height/2)+'" width="'+width+'" height="'+height+'" fill="none" stroke="'+ink+'" stroke-width="1.45" rx="3"/>';
+    html+=text(0,-18,obj.key,20,ink,'middle',600)+text(0,0,fixed(1000*obj.mass,0)+' g',12);
+    if(at>=70&&at<570&&!caught) {
+      const load=at>=160&&at<170&&$('condition').value==='pull';
+      const v=14+obj.mass*110+(load?15:0);
+      html+=line(0,10,0,v,ink,1.6)+line(-4,v-5,0,v,ink,1.6)+line(4,v-5,0,v,ink,1.6);
+      html+=text(0,v+15,load?'g + pull':'g',11);
+    }
+    html+='</g>';
+  }
+  const labels=['Thumb','Index','Middle','Ring','Pinky','Palm','Palm'];
+  const radians=angle*Math.PI/180;
+  for(let i=0;i<7;i++) {
+    const side=d.sides[i], name=d.pad_order[i],n=t['normal_n_'+name][at];
+    const y=106+d.pad_z_m[i]*1000*scale;
+    const face=x+(side*width/2-(y-z)*Math.sin(radians))/Math.cos(radians);
+    const start=face+side*(n>0?4:12),len=6+Math.min(35,6*n);
+    const selected=i<5&&name===digit, color=n<=0?'#c3cdd4':selected?blue:i<5?ink:gray;
+    html+=line(start,y,start+side*len,y,color,selected?8:5);
+    html+=text(side===1?243:56,y+4,labels[i],12,selected?blue:gray,side===1?'start':'end',selected?600:400);
+  }
+  $('drawing').innerHTML=html;
+  $('state').textContent=caught?'Caught':at<70?'Supported':at>=570?'Removed':
+    at>=160&&at<170&&$('condition').value==='pull'?'Pulling':'Free';
+  $('sceneCaption').textContent=fixed(obj.width*1000,0)+' × '+fixed(obj.height*1000,0)+' mm · μ '+fixed(obj.mu)+
+    '. Bars show normal load. The outline marks the initial pose.';
+}
+function contactView(t) {
+  const x=v=>74+213*v/800;
+  let html=box(x(388),18,x(412)-x(388),196,pale,1)+line(x(400),18,x(400),214,blue,1,'3 3');
+  for(const [i,d] of data.names.entries()) {
+    const y=36+i*39,a=t['plant_'+d][at],b=t['observed_'+d][at];
+    html+=text(4,y+4,cap(d),13,d===digit?blue:ink,'start',d===digit?600:400);
+    html+=line(74,y,287,y,'#d6dee4',1)+line(74,y-4,x(a),y-4,ink,5)+line(74,y+4,x(b),y+4,blue,5);
+  }
+  for(const v of [0,200,400,600,800])html+=text(x(v),234,v,11,gray);
+  html+=text(180,253,'ADC counts',11,gray);
+  $('drawing').innerHTML=html;
+  const f=t['flags_'+digit][at];
+  $('state').textContent=at<70?'Before hold':at>=570?'Release':f===3?'Both limits':f&2?'Travel limit':f&1?'Rate limit':'Hold';
+  $('sceneCaption').textContent='Black shows the model signal. Blue shows the controller input. The target is 400 counts.';
+}
+
+function table(id,labels,items,highlight=-1) {
+  const cells=(row,tag)=>row.map(v=>'<'+tag+'>'+v+'</'+tag+'>').join('');
+  $(id).innerHTML='<thead><tr>'+cells(labels,'th')+'</tr></thead><tbody>'+
+     items.map((row,i)=>'<tr'+(i===highlight?' class="focus"':'')+'>'+cells(row,'td')+'</tr>').join('')+'</tbody>';
+}
+function choose(field,value,title,pressed=false) {
+  return '<button data-'+field+'="'+value+'"'+(pressed?' aria-pressed="true"':'')+'>'+title+'</button>';
+}
+function metrics(t) {
+  const name=k=>t[k+'_'+digit][at];
+  const items=physical?
+      [['Downward travel',fixed(t.drop_mm[at]),'mm'],['Block tilt',fixed(t.tilt_deg[at]),'°'],
+       [cap(digit)+' load',fixed(name('normal_n')),'N'],['Pad slip',fixed(name('slip_mm')),'mm']]:
+      [['Model signal',name('plant'),'ADC'],['Controller input',name('observed'),'ADC'],
+       ['Filtered reading',name('filtered')<0?'—':name('filtered'),'ADC'],['Closure',name('closure'),'‰']];
+  $('stats').innerHTML=items.map(([label,v,unit])=>'<div><span>'+label+'</span><strong>'+v+' <em>'+unit+'</em></strong></div>').join('');
+}
+function channels(t) {
+  const rows=data.names.map(d=>{
+    const val=k=>t[k+'_'+d][at],f=val('flags');
+    const name=choose('finger',d,cap(d));
+    return physical?[name,fixed(val('normal_n')),fixed(val('shear_n')),fixed(val('slip_mm')),val('observed'),val('closure')]:
+      [name,val('plant'),val('observed'),val('filtered')<0?'—':val('filtered'),val('closure'),['—','Rate','Travel','Both'][f]];
+  });
+  table('channels',physical?['Finger','N ⊥','N ∥','Slip mm','ADC','Cmd ‰']:['Finger','Model','Input','Filter','Cmd ‰','Limit'],rows,data.names.indexOf(digit));
+  $('leftNote').textContent=physical?'Normal and signed tangential loads are in model newtons. ADC shows the delivered signal. Select a finger to inspect its trace.':
+    'Model counts precede sensor errors. Input counts include them. Closure is the bounded normalized command.';
+}
+function scores() {
+  if(physical) {
+    const ids=Object.keys(traces);
+    const rows=ids.map(m=>{
+      const [drop,edge,caught,load,slip,pct]=data.outcomes[key][m];
+      return [choose('controller',m,m),fixed(drop),sec(edge),sec(caught),fixed(load),fixed(pct,1)+'%'];
+    });
+    table('scores',['Mode','Peak mm','5 mm','Catch','Peak N','Band'],rows,ids.indexOf(mode));
+    $('rightNote').textContent='Times mark the first downward crossing and catch. Peak N is the highest single-finger normal load. Band is the share of hold readings at 388–412 counts.';
+  }else{
+    const rows=edges.slice(0,-1).map((a,i)=>{
+      const v=[choose('time',a,sec(a*20))];
+      for(const m of revised)for(const k of ['plant','observed']) {
+        const hit=score(traces[m][k+'_'+digit],a,edges[i+1]);
+        v.push(hit===null?'—':hit+' ms');
+      }
+      return v;
+    });
+    table('scores',['Edge','M2R model','Input','M2P model','Input'],rows,edges.findIndex((v,i)=>at>=v && at<edges[i+1]));
+    $('rightNote').textContent='First qualifying onset relative to each step. A dash indicates no ten-sample run before the interval ended. Select an edge to inspect the trace.';
+  }
+}
+function grid() {
+  if(physical){
+    const condition=$('condition').value,d=data.design;
+    const cells=data.grid[mode+'-'+condition];
+    $('gridIntro').textContent=mode+' · '+cap(condition)+' · Block B dimensions, 45 × 100 mm. Each cell counts placements within 5 mm out of four. Only mass and friction change within a placement.';
+    table('grid',['Mass / μ',...d.sweep_friction.map(v=>String(v))],
+      cells.map((row,i)=>[fixed(d.sweep_masses_kg[i]*1000,0)+' g',...row.map(n=>'<span style="display:block;padding:5px;background:rgba(116,188,235,'+(.14*n)+')">'+n+' / 4</span>')]));
+    $('gridNote').textContent='Separate sensitivity study with no added sensor error. It uses placement 3 in each of the four stiffness profiles. The selected block and its sensor setting do not alter this grid.';
+  }else{
+    const condition=pad(+$('stress').value);
+    const list=data.scales.map(a=>{
+      const {M2R:r,M2P:p}=data.response['U'+a+'-'+condition];
+      return [choose('scale',a,fixed(a/100)+'×'),r[0],p[0],p[2],p[3],p[4]];
+    });
+    table('grid',['Scale','M2R','M2P','Gains','Losses','Outside'],list,data.scales.indexOf(+$('scale').value));
+    $('gridIntro').textContent='Model returns per 400 intervals for this sensor condition. Gains and losses compare the same finger, placement and edge. Select an amplitude to view the traces.';
+    const pair=data.response['U'+$('scale').value+'-'+condition];
+    $('gridNote').textContent='Outside counts M2P misses that the steady travel envelope excludes. At the selected scale, the delivered readings qualify in '+pair.M2R[1]+' M2R and '+pair.M2P[1]+' M2P intervals.';
+  }
+}
+function curves() {
+  const measure=$('signal').value;
+  const list=[];
+  const add=(name,values,color,dash='')=>list.push({name,values,color,dash});
+  const fields={drop:'drop_mm',normal:'normal_n_'+digit,slip:'slip_mm_'+digit,closure:'closure_'+digit,filtered:'filtered_'+digit};
+  if(measure==='adc') {
+    for(const m of (physical?[mode]:revised)) {
+      const focus=m===mode;
+      add(m+' model',traces[m]['plant_'+digit],focus?ink:gray,focus?'':'6 3');
+      const input=traces[m]['observed_'+digit];
+      if(+$('stress').value) add(m+' input',input,focus?blue:'#77b9e2',focus?'':'4 3');
+    }
+  } else {
+    let index=0;
+    for(const [m,t] of Object.entries(traces)) {
+      const values=measure==='error'?t['observed_'+digit].map((v,i)=>v-t['plant_'+digit][i]):t[fields[measure]];
+      const focus=m===mode;
+      add(m+' · '+modesLabel[m],values,focus?ink:[blue,gray,'#5b9cc7'][index],focus?'':['','4 3','8 4'][index]);
+      if(!focus)index++;
+    }
+  }
+  return list;
+}
+function extent() {
+  const win=$('window').value;
+  if(win==='hold')return [70,570];
+  if(win==='lift')return [60,115];
+  if(win==='pull')return [150,195];
+  if(win==='full')return [0,649];
+  return [+win,edges[edges.indexOf(+win)+1]-1];
+}
+function chart() {
+  const signal=$('signal').value;
+  const desc={
+    drop:['Downward travel','mm'],normal:['Normal load','N'],slip:['Pad slip','mm'],
+    adc:['Contact signal','ADC'],closure:['Closure','‰'],filtered:['Filtered signal','ADC'],error:['Input − model','ADC']
+  }[signal];
+  $('chartTitle').textContent=desc[0]+' · '+desc[1];
+  activeCurves=curves();
+  $('legend').innerHTML=activeCurves.map(c=>'<span><svg width="22" height="10">'+line(1,5,21,5,c.color,2,c.dash)+'</svg>'+c.name+'</span>').join('');
+  const w=Math.max(245,$('chart').clientWidth),h=$('chart').clientHeight||244;
+  $('chart').setAttribute('viewBox','0 0 '+w+' '+h);
+  const left=39,right=w-19,top=13,bottom=h-27;
+  [from,until]=extent();
+  const all=activeCurves.flatMap(s=>Array.from(s.values.slice(from,until+1)));
+  const adc=signal==='adc'||signal==='filtered';
+  let hi=Math.max(adc?430:signal==='drop'?5:1,...all),lo=Math.min(adc?370:0,...all);
+  if(signal==='filtered')lo=0;
+  const divs=4;
+  const approximate=(hi-lo)/divs;
+  const mag=10**Math.floor(Math.log10(approximate));
+  const step=[1,1.25,1.5,2,2.5,3,4,5,6,8,10].map(x=>mag*x).find(x=>x>=approximate)||10*mag;
+  lo=Math.floor(lo/step)*step;
+  hi=Math.ceil(hi/step)*step;
+  const x=i=>left+(right-left)*(i-from)/(until-from);
+  const y=v=>bottom-(bottom-top)*(v-lo)/(hi-lo);
+  plotBounds={left,right,x,y,w,top,bottom};
+  let svg='';
+  if(adc)svg+=box(left,y(412),right-left,y(388)-y(412),pale);
+  if(physical&&$('condition').value==='pull'&&from<170&&until>160)
+    svg+=box(x(Math.max(160,from)),top,x(Math.min(until,170))-x(Math.max(160,from)),bottom-top,'#edf5fa');
+  for(let k=0;k<=Math.round((hi-lo)/step);k++) {
+    const value=lo+k*step,yy=y(value);
+    svg+=line(left,yy,right,yy,'#d9e2e8')+text(left-7,yy+4,Number(value.toFixed(2)),11,gray,'end');
+  }
+  const count=w<420?3:5;
+  for(let i=0;i<=count;i++){
+    const t=Math.round(from+(until-from)*i/count);
+    svg+=text(x(t),bottom+19,fixed(t*.02,until-from>200 && t%5===0?1:2)+' s',11,gray);
+  }
+  if(signal==='drop')svg+=line(left,y(5),right,y(5),blue,1,'3 4');
+  if(adc)svg+=line(left,y(400),right,y(400),blue,1,'3 4');
+  for(const i of (physical?[70,570]:[70,...edges]))if(i>=from&&i<=until)svg+=line(x(i),top,x(i),bottom,'#91a8ba',1,'4 4');
+  for(const c of [...activeCurves].sort((a,b)=>Number(a.color===ink)-Number(b.color===ink))) {
+    const pts=[];
+    for(let i=from;i<=until;i++) {
+      const value=c.values[i];
+      if(signal==='filtered'&&value<0)continue;
+      pts.push(fixed(x(i),2)+','+fixed(y(value),2));
+    }
+    svg+='<polyline fill="none" stroke="'+c.color+'" stroke-width="'+(c.color===ink?2.1:1.55)+'" stroke-linejoin="round" stroke-dasharray="'+c.dash+'" points="'+pts.join(' ')+'"/>';
+  }
+  $('chart').innerHTML=svg+'<g id="cursor"></g>';
+  $('caption').textContent=physical?
+    (signal==='drop'?'Dashed horizontal line at 5 mm. ':'')+($('condition').value==='pull'?'Shading marks the scheduled pull. ':'')+'Select a controller to emphasize its trajectory.':
+    (adc?'The shaded interval spans 388–412 counts. ':'')+'Vertical lines mark the hold boundaries and gap changes.';
+}
+function cursor() {
+  const {x,y,top,bottom}=plotBounds;
+  const px=x(at);
+  let svg=line(px,top,px,bottom,ink,1);
+  for(const c of activeCurves) {
+    if($('signal').value==='filtered' && c.values[at]<0)continue;
+    svg+='<circle cx="'+px+'" cy="'+y(c.values[at])+'" r="3.6" fill="'+c.color+'" stroke="white" stroke-width="1"/>';
+  }
+  $('cursor').innerHTML=svg;
+}
+
+function paint() {
+  if(!ready)return;
+  const t=traces[mode];
+  $('time').textContent=sec(20*at);
+  $('scrub').value=String(at);
+  $('scrub').setAttribute('aria-valuetext',sec(at*20));
+  metrics(t);
+  if(physical)blockView(t);else contactView(t);
+  cursor();
+  channels(t);
+  if(!physical)scores();
+}
+function redraw() {
+  if(!ready)return;
+  mode=$('mode').value;
+  digit=$('digit').value;
+  chart();
+  if(at<from||at>until)at=from;
+  scores();
+  grid();
+  paint();
+  const base=physical?(+$('stress').value?'interaction_samples.csv.gz':'samples.csv.gz'):'scale-'+$('scale').value+'.csv.gz';
+  $('source').textContent='Synthetic data · '+key+' · '+base+' · '+tickCount+' samples per run · '+
+    (physical?'Planar model with fixed thumb rotation. Displacement has no physical validation.':'Gap study with independent fingers. The model signal is an ADC proxy.');
+}
+function seek(index) {
+  if(!ready)return;
+  stop();
+  at=Math.max(0,Math.min(649,Math.round(index)));
+  if(at<from||at>until) {
+    $('window').value='full';
+    chart();
+  }
+  paint();
+}
+function stop() {
+  if(playing)cancelAnimationFrame(animation);
+  playing=false;
+  $('play').textContent='Play';
+}
+function play() {
+  if(!ready)return;
+  if(playing){stop();return;}
+  if(at===until)at=from;
+  playing=true;
+  $('play').textContent='Pause';
+  let last=performance.now(),carry=0;
+  function next(now) {
+    if(!playing)return;
+    carry+=(now-last)*Number($('speed').value)/20;
+    last=now;
+    const advance=Math.floor(carry);
+    carry-=advance;
+    if(advance>0) {
+      at=Math.min(until,at+advance);
+      paint();
+    }
+    if(at===until)stop();
+    else animation=requestAnimationFrame(next);
+  }
+  paint();
+  animation=requestAnimationFrame(next);
+}
+function drag(ev) {
+  if(!ready)return;
+  const {left,right,w}=plotBounds,bounds=$('chart').getBoundingClientRect();
+  const fraction=((ev.clientX-bounds.left)*w/bounds.width-left)/(right-left);
+  seek(from+Math.min(1,Math.max(0,fraction))*(until-from));
+}
+$('movement').onclick=()=>changeStudy(true);
+$('response').onclick=()=>changeStudy(false);
+$('play').onclick=play;
+$('home').onclick=()=>seek(0);
+$('scrub').oninput=()=>seek(+$('scrub').value);
+$('chart').onpointerdown=ev=>{$('chart').setPointerCapture(ev.pointerId);drag(ev);};
+$('chart').onpointermove=ev=>{if($('chart').hasPointerCapture(ev.pointerId))drag(ev);};
+for(const name of ['object','placement','condition','scale','stress']) {
+  $(name).onchange=()=>{
+    if(name==='stress'){
+      if(physical)requestedMotionStress=+$('stress').value;
+      else requestedSignalStress=+$('stress').value;
+    }
+    loading=loadTrial();
+  };
+}
+for(const name of ['mode','digit','signal','window'])$(name).onchange=()=>{stop();redraw();};
+document.addEventListener('click',ev=>{
+  const node=ev.target.closest('[data-time],[data-finger],[data-controller],[data-scale]');
+  if(!node||!ready)return;
+  const item=node.dataset;
+  if(item.time!==undefined) {
+    if(!physical&&edges.slice(0,4).includes(+item.time)&&$('window').value!=='full'){
+      $('window').value=item.time;
+      chart();
+    }
+    seek(+item.time);
+  }
+  for(const [field,id] of [['finger','digit'],['controller','mode'],['scale','scale']]){
+    if(item[field]!==undefined){$(id).value=item[field];$(id).onchange();}
+  }
+});
+document.addEventListener('keydown',ev=>{
+  if(ev.altKey||ev.ctrlKey||ev.metaKey||['INPUT','SELECT','BUTTON','SUMMARY'].includes(ev.target.tagName))return;
+  if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){
+    ev.preventDefault();seek(at+(ev.key==='ArrowLeft'?-1:1));
+  }
+  if(ev.key===' '){ev.preventDefault();play();}
+});
+window.addEventListener('resize',()=>{if(ready){chart();cursor();}});
+options('object',data.design.objects.map(o=>[o.key,o.key+' · '+fixed(o.mass*1000,0)+' g']),'B');
+options('condition',[['steady','Steady'],['pull','Pull']],'pull');
+options('scale',data.scales.map(n=>[n,fixed(n/100)+'×']),200);
+options('placement',data.placement.map(p=>[p,p]),'V1-1');
+options('digit',data.names.map(d=>[d,cap(d)]),digit);
+loading=loadTrial(true);
+</script>
+</body>
+</html>

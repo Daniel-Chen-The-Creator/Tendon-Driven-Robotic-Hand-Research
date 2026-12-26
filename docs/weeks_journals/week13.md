@@ -12,6 +12,8 @@ Can fixed-closure traces predict the behavior of the two feedback strategies?
 
 [identify.py](../../software/host/identify.py) estimates five contact gaps and a shared stiffness from each M0 approach. It detects common changes during HOLD and fits their amplitudes. [reconstruct.py](../../software/reconstruct.py) then runs the native M1 and M2 controllers from open with these estimates.
 
+The [bench rehearsal](../../software/bench/demo.py) supplies a synthetic five-channel test of the capture and calibration workflow. The [pilot requirements](../bench/study.md) identify the measurements still needed to choose the feedback implementation, the disturbance procedure and physical outcome criteria.
+
 ## Verification
 
 The [detected steps](../../results/simulation/reconstruction/events.csv) were +0.6515 and −0.5494 mm. For the disturbed M2 traces, mean absolute prediction error was 0.243 ADC counts. The [per-finger errors](../../results/simulation/reconstruction/validation.csv) include two peaks of 36 counts. The reconstruction uses the same forward model and jitter sequence as the original study.

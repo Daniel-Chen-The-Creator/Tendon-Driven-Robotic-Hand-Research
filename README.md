@@ -1,10 +1,31 @@
 # Five-Finger Tendon-Driven Robotic Hand
 
-An independent study of fingertip feedback in a five-finger tendon-driven hand.
+How well does a hand maintain fingertip contact, and how far does the object move? The current work evaluates these questions separately in simulation. The hardware is unassembled.
 
-[All reports](docs/reports/) · [M2 revision](docs/reports/m2-refinement.pdf) · [Research paper](docs/reports/contact-control.pdf) · [Verification](docs/reports/verification.pdf) · [Weekly journal](docs/weeks_journals/README.md)
+[Research draft](docs/reports/grasp-study-draft.pdf) · [Interactive replay](results/simulation/mechanics/replay.html) · [Methods and data](docs/reports/grasp-study.md) · [Bench guide](docs/bench/) · [Weekly journal](docs/weeks_journals/README.md)
 
-[Interactive replay](results/simulation/refinement/replay.html) · [Simulation methods](software/README.md) · [Paired results](results/simulation/refinement/contrasts.csv) · [Reconstruction](docs/reports/reconstruction.md) · [Data dictionary](docs/reports/refinement.md)
+[All reports](docs/reports/) · [Original study](docs/reports/contact-control.pdf) · [M2 revision](docs/reports/m2-refinement.pdf) · [Verification](docs/reports/verification.pdf) · [Software](software/README.md)
+
+## Contact recovery and object motion
+
+M2P adjusts M2R's feedback using four recent command changes. It retains the ±3‰ rate cap and ±70‰ travel window. Across 20 new placements, six gap multipliers and 14 sensor profiles, M2P gained 1,901 returns and lost 469 [relative to M2R](results/simulation/robustness/paired.csv). A return requires ten consecutive readings in 388–412 ADC counts.
+
+| Synthetic endpoint | M2R | M2P |
+|---|---:|---:|
+| Model returns before added sensor error | 23,314 / 33,600 | 24,746 / 33,600 |
+| Returns in the signal delivered to the controller | 25,455 / 33,600 | 25,404 / 33,600 |
+| Double amplitude, no added sensor error | 206 / 400 | 206 / 400 |
+| Shared-block runs with downward travel at most 5 mm | 40 / 160 | 40 / 160 |
+
+The model-signal gain was concentrated in negative drift. At twice the nominal amplitude, both controllers reached the travel limit in all [194 missed intervals](results/simulation/robustness/twofold.csv). In the separate [planar block study](results/simulation/mechanics/groups.csv), fixed closure met the displacement criterion in 155 of 160 runs, with a higher average peak model load of 5.29 N per run compared with 1.47 N for M2P. These results describe the assumed mechanics. Physical retention and force remain unmeasured.
+
+Download [the offline viewer](results/simulation/mechanics/replay.html) and open the file locally. In **Object motion**, compare block B at 3.30 s under pull. Select **Contact response** to inspect the model and delivered signals. The viewer includes 5,040 complete trajectories and the mass–friction sensitivity grid.
+
+```sh
+python3 software/check_studies.py
+python3 software/study_analysis.py --check
+python3 software/study_replay.py --check
+```
 
 ## M2 contact recovery
 
@@ -63,7 +84,11 @@ python3 software/check_reconstruction.py
 
 The planned hardware study asks whether fingertip feedback improves unsupported grasp retention over ten seconds and reduces unnecessary contact loading. It calls for five fingertip force-sensitive resistors, six servo channels and a common protocol for M0, M1 and M2. A controlled study will require installed-sensor calibration, separate development and test objects, traceable trial records and displacement measurements.
 
-Python runs the contact models, estimation, data analysis and reporting. The native C++11 controller implements the per-finger state machine, feedback and fault handling. The current host uses local pipes. Physical electronics, embedded serial transport and actuator operation remain unverified.
+Python runs the contact models, estimation, analysis, bench tools and reporting. The native C++11 controller implements the per-finger state machine, feedback and fault handling. Simulation uses local pipes. The [passive FSR logger](software/firmware/bench_logger/) and [single-servo diagnostic](software/firmware/servo_check/) are separate compile-tested Nano sketches. Output is disabled in the distributed diagnostic. The [120 planned trial slots](docs/bench/design/schedule.csv) contain no measured results.
+
+```sh
+python3 software/bench_tools.py demo bench-data/rehearsal
+```
 
 ## Development Roadmap
 

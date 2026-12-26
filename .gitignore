@@ -22,3 +22,15 @@ __pycache__/
 !/results/simulation/refinement/*.csv.gz
 !/results/simulation/refinement/*.json
 !/results/simulation/refinement/replay.html
+!/results/simulation/robustness/
+/results/simulation/robustness/*
+!/results/simulation/robustness/*.csv
+!/results/simulation/robustness/*.csv.gz
+!/results/simulation/robustness/design.json
+!/results/simulation/mechanics/
+/results/simulation/mechanics/*
+!/results/simulation/mechanics/*.csv
+!/results/simulation/mechanics/*.csv.gz
+!/results/simulation/mechanics/design.json
+!/results/simulation/mechanics/replay.html
+/bench-data/

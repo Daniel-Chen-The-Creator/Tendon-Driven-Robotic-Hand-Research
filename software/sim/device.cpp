@@ -25,12 +25,12 @@ static bool decode(const std::string& name, Command& cmd) {
 
 int main(int argc, char** argv) {
     const std::string name = argc == 2 ? argv[1] : "";
-    if (name != "M0" && name != "M1" && name != "M2" && name != "M2R") {
-        std::cerr << "usage: device M0|M1|M2|M2R\n";
+    if (name != "M0" && name != "M1" && name != "M2" && name != "M2R" && name != "M2P") {
+        std::cerr << "usage: device M0|M1|M2|M2R|M2P\n";
         return 2;
     }
     const Mode mode = name == "M0" ? Mode::M0 : name == "M1" ? Mode::M1 :
-                      name == "M2" ? Mode::M2 : Mode::M2R;
+                      name == "M2" ? Mode::M2 : name == "M2R" ? Mode::M2R : Mode::M2P;
     const char* protocol = regulates(mode) ? "V2" : "V1";
     Controller fingers[] = {Controller(mode), Controller(mode), Controller(mode),
                             Controller(mode), Controller(mode)};

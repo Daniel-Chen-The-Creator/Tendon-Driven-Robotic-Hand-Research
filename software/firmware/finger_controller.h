@@ -24,8 +24,16 @@ constexpr int kTrimLimit = 70;
 constexpr int kRevisedDeadband = 10;
 constexpr int kRevisedCountsPerStep = 12;
 
-enum class Mode : uint8_t { M0, M1, M2, M2R };
-inline bool regulates(Mode mode) { return mode == Mode::M2 || mode == Mode::M2R; }
+// M2P estimates pending response from the last four applied command changes.
+constexpr int kHistory = 4;
+constexpr int kPredictGain = 2;
+constexpr int kPredictDeadband = 6;
+constexpr int kPredictCountsPerStep = 10;
+
+enum class Mode : uint8_t { M0, M1, M2, M2R, M2P };
+inline bool regulates(Mode mode) {
+    return mode == Mode::M2 || mode == Mode::M2R || mode == Mode::M2P;
+}
 enum class Command : uint8_t { None, Close, Open, Stop, Reset };
 enum class State : uint8_t { Open, Approach, Contact, Hold, Release, Fault };
 enum class Fault : uint8_t { None, Stop, Sensor, Overload, Timeout, NoContact };
@@ -37,8 +45,8 @@ struct Sample {
 };
 
 struct Feedback {
-    int filtered_adc = -1;  // inactive outside M2 CONTACT/HOLD
-    int error = 0;
+    int filtered_adc = -1;  // inactive outside feedback CONTACT/HOLD
+    int error = 0;          // target minus measured filter, before prediction
     bool rate_limited = false;
     bool saturated = false;
 };
@@ -108,6 +116,10 @@ private:
                 out_.state = State::Contact;
                 if (regulates(mode_)) {
                     anchor_ = out_.command;
+                    if (mode_ == Mode::M2P) {
+                        for (int& item : history_) item = anchor_;
+                        oldest_ = 0;
+                    }
                     filtered_q4_ = adc * 16;
                     feedback_.filtered_adc = adc;
                     feedback_.error = kTarget - adc;
@@ -128,15 +140,22 @@ private:
     }
 
     void maintain(int adc) {
-        // Four fractional bits. M2R halves the old sample weight at each tick.
-        const bool revised = mode_ == Mode::M2R;
-        const int band = revised ? kRevisedDeadband : kDeadband;
-        const int divisor = revised ? kRevisedCountsPerStep : kCountsPerStep;
+        // Four fractional bits. M2R and M2P halve the old sample weight at each tick.
+        const bool predict = mode_ == Mode::M2P;
+        const bool revised = mode_ == Mode::M2R || predict;
+        const int band = predict ? kPredictDeadband : revised ? kRevisedDeadband : kDeadband;
+        const int divisor = predict ? kPredictCountsPerStep :
+                            revised ? kRevisedCountsPerStep : kCountsPerStep;
         filtered_q4_ = revised ? (filtered_q4_ + 16L * adc + 1) / 2
                                : (3L * filtered_q4_ + 16L * adc + 2) / 4;
         feedback_.filtered_adc = (filtered_q4_ + 8) / 16;
-        const int error = kTarget - feedback_.filtered_adc;
-        feedback_.error = error;
+        feedback_.error = kTarget - feedback_.filtered_adc;
+        int error = feedback_.error;
+        if (predict) {
+            error -= kPredictGain * (out_.command - history_[oldest_]);
+            history_[oldest_] = out_.command;
+            oldest_ = (oldest_ + 1) % kHistory;
+        }
         const int excess = (error < 0 ? -error : error) - band;
         const int requested = excess > 0 ? (excess + divisor - 1) / divisor : 0;
         feedback_.rate_limited = requested > kHoldRate;
@@ -168,6 +187,8 @@ private:
     uint8_t above_ = 0, at_limit_ = 0;
     Feedback feedback_;
     int anchor_ = 0, filtered_q4_ = 0;
+    int history_[kHistory] = {};
+    uint8_t oldest_ = 0;
 };
 
 }  // namespace hand

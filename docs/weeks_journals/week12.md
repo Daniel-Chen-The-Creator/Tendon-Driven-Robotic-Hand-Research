@@ -14,6 +14,8 @@ M2 shares the M1 approach. In HOLD, [finger_controller.h](../../software/firmwar
 
 The separate M2R mode gives each new reading half the filter weight, with a ±10-count internal deadband and a divisor of 12. [refinement.py](../../software/host/refinement.py) compares 30 settings. The return criterion remains ten consecutive raw readings in 388–412. Both feedback modes share the rate and travel limits.
 
+The [M2P study](../../software/robustness.py) tests a separate predictive update based on the last four applied command changes. The [screening table](../../results/simulation/robustness/selection.csv) preserves all 25 candidates. Feedback magnitude, command history and deadband differ from M2R. The scoring band and rate and travel limits are unchanged.
+
 ## Verification
 
 The [paired results](../../results/simulation/comparison/metrics.json) show mean absolute error of 14.30 counts for M2 and 52.99 for M1 under the specified gap steps. M2 entered the target band for ten consecutive samples in 400 of 400 intervals. At twice the disturbance amplitude, the Python sensitivity model met the criterion in 203 intervals. The [technical report](../reports/contact-control.pdf) describes the selection rule and its limitations.

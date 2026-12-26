@@ -6,6 +6,8 @@ All results in these reports come from a deterministic five-finger simulation. P
 
 | Document | Scope |
 |---|---|
+| [Contact recovery and object motion in a tendon-driven hand](grasp-study-draft.pdf) | Eight-page research draft on M2P, sensor uncertainty, five-finger mechanics, parameter sensitivity and the proposed physical comparison. |
+| [Methods, data and verification](grasp-study.md) | Controller equations, kinetics, observation rules, adverse results, regression checks and the [30-file manifest](studies.sha256). |
 | [Contact recovery under bounded feedback](m2-refinement.pdf) | Four pages on SIM-058 and SIM-070, the effect of one additional command, controller selection and seven disturbance amplitudes. |
 | [Bounded feedback for fingertip contact control](contact-control.pdf) | Nine-page manuscript on the model, the original M0/M1/M2 comparison, reconstruction and the M2R evaluation. |
 | [Verification of the contact-control simulation](verification.pdf) | Three pages on reference hashes, protocol corrections, regression tests, the replay audit and clean builds. |
@@ -15,6 +17,8 @@ All results in these reports come from a deterministic five-finger simulation. P
 | [HandSim v1 verification record](archive/hand-sim-v1.md) | Original package checks, baseline regressions and M0/M1 replication. |
 
 ## Reading the data
+
+The [grasp dynamics viewer](../../results/simulation/mechanics/replay.html) contains the new studies. Use **Object motion** for gravity, pull, tilt and slip and **Contact response** for noise, bias, transport delay and bounded recovery. Download the HTML file before opening it. The [bench guide](../bench/) separates the synthetic rehearsal from future measurements.
 
 Download the [standalone replay](../../results/simulation/refinement/replay.html) and open it locally. The initial frame shows the first 413-count excursion of the ring finger. Select **SIM-070 · Middle** for the second case. **Show single-step diagnostic** adds a separate Python simulation that held the command unchanged at 3.60 s. The two diagnostic traces are excluded from every controller result.
 
@@ -38,8 +42,12 @@ node --test software/tests/*.test.js
 python3 -m pip install -r software/requirements-report.txt
 python3 software/report.py
 python3 software/report.py --check
+python3 software/check_studies.py
+python3 software/study_analysis.py --check
+python3 software/study_replay.py --check
+python3 software/study_report.py --check
 ```
 
-The [report generator](../../software/report.py) checks all 33 files in the [SHA-256 manifest](data.sha256). A mismatch requires review of the affected numerical results. Check mode compares the three locally rendered PDFs with the saved editions. The reference build used ReportLab 4.4.10, Helvetica Neue and Menlo on macOS. Linux uses Liberation Sans and Liberation Mono. Font changes can affect wrapping and file bytes.
+The [earlier report generator](../../software/report.py) checks all 33 files in the [original manifest](data.sha256). The [draft generator](../../software/study_report.py) checks those files and the 30 new exports before rendering. Omit `--check` to write the draft. A mismatch requires review of the affected numerical results. The reference build used ReportLab 4.4.10, Helvetica Neue and Menlo on macOS. Linux uses Liberation Sans and Liberation Mono. Font changes can affect wrapping and file bytes.
 
 The [research handbook](../Solo_Five_Finger_Robotic_Hand_Academic_20_Week_Handbook.pdf) defines the project plan. The [weekly journal](../weeks_journals/) connects the scheduled milestones to the programs and evidence.

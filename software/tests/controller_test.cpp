@@ -1,4 +1,5 @@
 #include "../firmware/finger_controller.h"
+#include "../firmware/servo_check/gate.h"
 #include <cstdio>
 #include <cstdlib>
 #include <initializer_list>
@@ -323,6 +324,86 @@ static void revised_bounded_jitter() {
     }
 }
 
+static void pending_motion() {
+    for (int sign : {-1, 1}) {
+        Rig r(Mode::M2P);
+        const int value = 400 - 20 * sign;
+        const int anchor = confirm_m2(r, 10, value);
+        for (int i = 0; i < 12; ++i) {
+            CHECK(r.tick(value).command == anchor + sign * (i + 2));
+            CHECK(r.controller.feedback().error == sign * 20);
+        }
+        r.tick(0, Command::Open);
+        while (r.last) r.tick();
+        const int second = confirm_m2(r, 5, value);
+        CHECK(r.tick(value).command == second + 2 * sign);
+    }
+}
+
+static void predictive_limits() {
+    for (int close : {0, 15, 58}) {
+        Rig r(Mode::M2P);
+        const int anchor = confirm_m2(r, close);
+        for (int adc : {406, 394, 400}) CHECK(r.tick(adc).command == anchor);
+        for (int value : {0, 799, 0}) {
+            for (int i = 0; i < 75; ++i) {
+                const int before = r.last;
+                CHECK(r.tick(value).state == State::Hold);
+                CHECK(r.last >= 20 && std::abs(r.last - anchor) <= 70);
+                CHECK(std::abs(r.last - before) <= 3);
+            }
+            CHECK(r.controller.feedback().rate_limited && r.controller.feedback().saturated);
+        }
+        const int position = r.last;
+        CHECK(r.tick(800, Command::None, 1).fault == Fault::Overload && r.last == position);
+        CHECK(r.controller.feedback().filtered_adc == -1);
+        CHECK(r.tick(0, Command::Reset, 19).state == State::Release);
+        while (r.last) r.tick();
+        confirm_m2(r);
+        CHECK(r.tick(400, Command::None, 101).fault == Fault::Timeout);
+    }
+}
+
+static void servo_interlock() {
+    using bench::Action;
+    // Arbitrary small integers for logic tests only. No physical pulse parameters.
+    bench::Gate locked({false, 1, 2, 3, 4});
+    CHECK(locked.poll(0, false, -1) == Action::Disabled);
+    CHECK(locked.poll(1, true, 'A') == Action::Disabled);
+    const bench::Limits example = {true, 1, 2, 3, 4};
+    bench::Gate boot(example);
+    CHECK(boot.poll(0, true, 'A') == Action::Stop);
+    CHECK(!boot.active() && boot.poll(1, false, -1) == Action::Disabled);
+    for (int release : {0, 1, 2, 3, 4}) {
+        bench::Gate gate(example);
+        CHECK(gate.poll(0, false, -1) == Action::Disabled);
+        CHECK(gate.poll(10, true, 'A') == Action::Write && gate.pulse() == 3);
+        CHECK(gate.poll(160, true, '+') == Action::Write && gate.pulse() == 4);
+        CHECK(gate.poll(180, true, '.') == Action::Idle && gate.active());
+        if (release == 0) CHECK(gate.poll(185, false, -1) == Action::Stop);
+        if (release == 1) CHECK(gate.poll(979, true, -1) == Action::Idle &&
+                                gate.poll(980, true, '.') == Action::Stop);
+        if (release == 2) CHECK(gate.poll(310, true, '+') == Action::Stop);
+        if (release == 3) CHECK(gate.poll(309, true, '-') == Action::Stop);
+        if (release == 4) CHECK(gate.poll(310, true, 'X') == Action::Stop);
+        CHECK(!gate.active() && gate.pulse() == 4);
+        CHECK(gate.poll(1200, true, 'A') == Action::Disabled);
+    }
+}
+
+static void invalid_servo_configuration() {
+    using bench::Limits;
+    for (const Limits& limits : {Limits{true, 6, 1, 2, 3}, Limits{true, 0, 1, 1, 3},
+                                  Limits{true, 0, 0, 1, 2}, Limits{true, 5, 1, 2, 4096}}) {
+        CHECK(!limits.usable());
+    }
+    bench::Gate rollover({true, 5, 1, 2, 3});
+    rollover.poll(UINT32_MAX - 101, false, -1);
+    CHECK(rollover.poll(UINT32_MAX - 100, true, 'A') == bench::Action::Write);
+    CHECK(rollover.poll(49, true, '-') == bench::Action::Write && rollover.pulse() == 1);
+    CHECK(rollover.poll(199, true, '-') == bench::Action::Stop);
+}
+
 int main() {
     void (*tests[])() = {fixed_closure, persistent_contact, missing_contact,
                          sensor_limits, stop_and_recover, clock_wrap_and_watchdog,
@@ -330,7 +411,8 @@ int main() {
                          m2_deadband_and_direction, m2_filter_and_rate, m2_clamps_and_reversal,
                          m2_release_and_rearm, m2_faults_bypass_filter,
                          revised_response_and_deadband, revised_rate_boundaries,
-                         revised_bounds_release_and_faults, revised_bounded_jitter};
+                         revised_bounds_release_and_faults, revised_bounded_jitter,
+                         pending_motion, predictive_limits, servo_interlock, invalid_servo_configuration};
     for (auto test : tests) test();
-    std::printf("%zu controller tests passed\n", sizeof(tests) / sizeof(tests[0]));
+    std::printf("%zu controller and interlock tests passed\n", sizeof(tests) / sizeof(tests[0]));
 }

@@ -1,0 +1,1 @@
+trial_id,slot_id,replacement_for,operator,session,hardware_revision,firmware_commit,config_id,calibration_id,object_id,condition,controller,unsupported_ms,dropped,max_drop_mm,excess_deformation,fault_code,invalid_reason,telemetry,telemetry_sha256,video,video_sha256

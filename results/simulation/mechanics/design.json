@@ -1,0 +1,174 @@
+{
+  "source": "synthetic",
+  "reference": "fbf04ba2706bc43fd2536e1a01ae54da71a6cf6d",
+  "placement_seed": 40216,
+  "objects": [
+    {
+      "key": "A",
+      "mass": 0.08,
+      "width": 0.04,
+      "height": 0.09,
+      "mu": 0.45
+    },
+    {
+      "key": "B",
+      "mass": 0.18,
+      "width": 0.045,
+      "height": 0.1,
+      "mu": 0.3
+    },
+    {
+      "key": "C",
+      "mass": 0.24,
+      "width": 0.05,
+      "height": 0.1,
+      "mu": 0.32
+    },
+    {
+      "key": "D",
+      "mass": 0.21,
+      "width": 0.042,
+      "height": 0.088,
+      "mu": 0.16
+    }
+  ],
+  "gravity_m_s2": 9.80665,
+  "pulse_n": 0.7,
+  "pulse_ms": [
+    3200,
+    3400
+  ],
+  "common_hold_ms": [
+    1400,
+    11400
+  ],
+  "step_ms": 0.5,
+  "coarse_ms": 1.0,
+  "sample_ms": 20,
+  "pad_order": [
+    "thumb",
+    "index",
+    "middle",
+    "ring",
+    "pinky",
+    "palm_upper",
+    "palm_lower"
+  ],
+  "sides": [
+    -1,
+    1,
+    1,
+    1,
+    1,
+    -1,
+    -1
+  ],
+  "pad_z_m": [
+    -0.004,
+    -0.021,
+    -0.007,
+    0.007,
+    0.021,
+    -0.016,
+    0.016
+  ],
+  "palm_n_m": 1800.0,
+  "shear_n_m": 550.0,
+  "shear_ns_m": 1.8,
+  "normal_ns_m": 2.2,
+  "threshold_mm": 5.0,
+  "catch_mm": 20.0,
+  "threshold_changes": 0,
+  "catch_changes": 0,
+  "quarter_ms_runs": 33,
+  "sweep_geometry": "B",
+  "sweep_repetition": 3,
+  "sweep_masses_kg": [
+    0.08,
+    0.12,
+    0.16,
+    0.2,
+    0.24
+  ],
+  "sweep_friction": [
+    0.15,
+    0.225,
+    0.3,
+    0.375,
+    0.45
+  ],
+  "interaction_object": "B",
+  "noise_drift_lag_ticks": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      2
+    ],
+    [
+      0,
+      -12,
+      0
+    ],
+    [
+      0,
+      -12,
+      2
+    ],
+    [
+      0,
+      12,
+      0
+    ],
+    [
+      0,
+      12,
+      2
+    ],
+    [
+      8,
+      0,
+      0
+    ],
+    [
+      8,
+      0,
+      2
+    ],
+    [
+      8,
+      -12,
+      0
+    ],
+    [
+      8,
+      -12,
+      2
+    ],
+    [
+      8,
+      12,
+      0
+    ],
+    [
+      8,
+      12,
+      2
+    ],
+    [
+      16,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      4
+    ]
+  ],
+  "max_peak_difference_mm": 0.234463
+}

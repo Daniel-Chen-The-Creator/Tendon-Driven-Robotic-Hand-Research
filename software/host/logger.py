@@ -116,7 +116,7 @@ def record_cycle(device, mode: str, writer, cycle: int, condition=None, *, finge
         action = {0: "CLOSE", RELEASE_MS: "OPEN"}.get(ms, "TICK")
         delta = disturbance(condition, ms)
         readings = [f.read(ms, delta) for f in fingers]
-        version = "V2" if mode in ("M2", "M2R") else "V1"
+        version = "V2" if mode in ("M2", "M2R", "M2P") else "V1"
         request = f"{version} {t_ms} {action} " + " ".join(str(v[0]) for v in readings)
         device.stdin.write(request + "\n")
         replies = parse_reply(request, read_frame(device))

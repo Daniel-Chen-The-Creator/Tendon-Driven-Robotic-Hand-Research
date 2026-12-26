@@ -1,8 +1,8 @@
 # Five-finger contact control
 
-[Interactive replay](../results/simulation/refinement/replay.html) · [Reports](../docs/reports/) · [Original replay](../results/simulation/comparison/replay.html) · [Controller](firmware/finger_controller.h) · [Model profile](sim/profile.json)
+[Grasp dynamics](../results/simulation/mechanics/replay.html) · [Reports](../docs/reports/) · [M2R replay](../results/simulation/refinement/replay.html) · [Original replay](../results/simulation/comparison/replay.html) · [Controller](firmware/finger_controller.h) · [Bench guide](../docs/bench/)
 
-The original experiment compares fixed closure (M0), independent contact stop (M1) and bounded contact maintenance (M2). A separate study evaluates revised feedback (M2R). The Python host advances five virtual contact models and an independent thumb rotation axis. A native C++11 program controls the five flexion channels. All signals are synthetic. The model omits object motion, slip and gravity, so the recordings cannot establish grasp retention or calibrated force.
+The original experiment compares fixed closure (M0), independent contact stop (M1) and bounded contact maintenance (M2). The original and revised feedback studies use five virtual fingertip contacts with a preset thumb rotation. A native C++11 program controls five flexion channels. The new M2P study tests delayed, noisy and biased measurements. A separate planar solver shares a moving block among the digits. All reported outcomes remain synthetic.
 
 ## Reproduce the experiment
 
@@ -16,10 +16,37 @@ python3 software/reconstruct.py
 python3 software/check_reconstruction.py
 python3 software/refine.py
 python3 software/check_refinement.py
-open results/simulation/refinement/replay.html
+python3 software/robustness.py
+python3 software/mechanics.py
+python3 software/study_analysis.py
+python3 software/check_studies.py
+python3 software/study_replay.py
 ```
 
-The full sequence starts from the original comparison, reconstructs the placements, then runs the revision study. Each audit reads the saved files without compiling or changing them. With the supplied data present, run only the audits or use `python3 software/refine.py --check` for an isolated comparison against the published exports. The last command opens the offline replay on macOS. On other systems, open the downloaded HTML file locally.
+The sequence starts from the original comparison and ends with the new viewer. The signal and mechanical studies each verify the 33 earlier exports. The standalone viewer includes both studies and requires a local browser with gzip decompression support. See the [reading guide](../docs/reports/grasp-study.md) and [report build](../docs/reports/README.md).
+
+With the committed data in place, the following commands regenerate outputs separately and compare the bytes. They leave the published data untouched. The full simulations take several minutes.
+
+```sh
+python3 software/robustness.py --check
+python3 software/mechanics.py --check
+python3 software/study_analysis.py --check
+python3 software/check_studies.py
+python3 software/study_replay.py --check
+```
+
+The [stress generator](robustness.py) screens 25 candidates, reruns the original missed cases and evaluates M2R and M2P on seed 40215. The [mechanical generator](mechanics.py) evaluates seed 40216 with a shared planar block, repeats the primary grid with a second integration step and generates the mass–friction and sensor follow-ups. Both accept `--sanitize` for the native program. [study_analysis.py](study_analysis.py) produces paired results by placement and disturbance and a twofold-step saturation analysis.
+
+### Bench tools
+
+The separate [bench CLI](bench_tools.py) provides an offline rehearsal, a passive logger reader, installed-sensor characterization and prospective trial accounting. Only `capture --port` opens an explicitly named serial device. The rehearsal needs no connected device. Use a fresh output directory.
+
+```sh
+python3 software/bench_tools.py demo bench-data/rehearsal
+python3 software/bench_tools.py plan bench-data/planned-study
+```
+
+The [passive sensor sketch](firmware/bench_logger/) and [single-servo diagnostic](firmware/servo_check/) are independent Nano builds. The diagnostic ships disabled. Review [wiring, isolation and instrument checks](../docs/bench/) before any physical use. The host simulation has no path to these outputs.
 
 | Option for `run.py` | Effect |
 |---|---|
@@ -29,7 +56,7 @@ The full sequence starts from the original comparison, reconstructs the placemen
 
 ### Replay checks
 
-After generating the results, Node.js tests invoke the event handlers of both exported replays with a simulated document. They cover the original 200 scene–condition–finger combinations and all 1,100 scenario–finger combinations in the revision. The new decoder independently scores 8,800 intervals. Tests also exercise playback, dragging, keyboard input, release, restart and all 14 changes in return status. Layout inspection is separate.
+After generating the results, Node.js tests invoke the viewer event handlers with a simulated document. They cover the original 200 scene–condition–finger combinations and all 1,100 scenario–finger combinations in the revision. The revision tests independently score 8,800 intervals. The [latest tests](tests/dynamics.test.js) decode 5,040 further trajectories, compare both signal definitions for 67,200 interval records and check the catch and release logic. The reference environment used Node.js 24. Layout inspection is separate.
 
 ```sh
 node --test software/tests/*.test.js
@@ -103,9 +130,11 @@ The four files directly under [results/simulation](../results/simulation) are fr
 
 ## Local protocol and faults
 
-The host sends `version t_ms action thumb index middle ring pinky` as a single LF-terminated ASCII line. The last five fields contain ADC counts. The adapter echoes the request and appends five responses in the same order. V1 for M0 and M1 returns `state command fault`. V2 for M2 and M2R adds `filtered_adc error_adc rate_limited saturated`. These four values are `-1 0 0 0` outside CONTACT and HOLD, represented by blank comparison fields. Commands are TICK, CLOSE, OPEN, STOP and RESET. Each request must be acknowledged before another is sent. The host enforces a five-second wall-clock deadline for each full reply and for process exit.
+The host sends `version t_ms action thumb index middle ring pinky` as a single LF-terminated ASCII line. The last five fields contain ADC counts. The adapter echoes the request and appends five responses in the same order. V1 for M0 and M1 returns `state command fault`. V2 for M2, M2R and M2P adds `filtered_adc error_adc rate_limited saturated`. These four values are `-1 0 0 0` outside CONTACT and HOLD, represented by blank comparison fields. Commands are TICK, CLOSE, OPEN, STOP and RESET. Each request must be acknowledged before another is sent. The host enforces a five-second wall-clock deadline for each full reply and for process exit.
 
-The first fault latches and freezes that channel. STOP applies to all five channels. The controller checks the raw input before filtering. ADC outside 0–1023 triggers SENSOR and an in-range reading of 800 or higher triggers OVERLOAD. A gap greater than 100 ms since the last accepted tick triggers TIMEOUT when execution resumes. M1, M2 and M2R report NO_CONTACT after three samples at maximum closure without confirmation. A timely RESET with a valid sample below 300 requests release. The nominal experiment aborts on a fault. Intentional faults run in isolated tests.
+For M2P the reported error is 400 minus the filtered reading, before compensation for the last four applied updates. The [method equations](../docs/reports/grasp-study.md) specify the adjustment.
+
+The first fault latches and freezes that channel. STOP applies to all five channels. The controller checks the raw input before filtering. ADC outside 0–1023 triggers SENSOR and an in-range reading of 800 or higher triggers OVERLOAD. A gap greater than 100 ms since the last accepted tick triggers TIMEOUT when execution resumes. M1, M2, M2R and M2P report NO_CONTACT after three samples at maximum closure without confirmation. A timely RESET with a valid sample below 300 requests release. The nominal experiment aborts on a fault. Intentional faults run in isolated tests.
 
 The model supplies no power cutoff, hardware watchdog or reliable disconnection diagnosis. The stated limits apply only to the simulation.
 

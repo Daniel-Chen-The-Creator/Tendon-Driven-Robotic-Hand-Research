@@ -12,6 +12,8 @@ At which point does a simulated finger begin loading its contact surface?
 
 Finger.read in [model.py](../../software/sim/model.py) converts the simulated shaft angle to tendon travel, subtracts slack and applies a linear contact law after the gap closes. A finger can therefore move while its simulated fingertip signal remains near zero. The stiffness, slack and moment arm are assumptions in [profile.json](../../software/sim/profile.json).
 
+The [planar contact model](../../software/sim/coupled.py) extends the single-pad calculation to a moving finite face. The contact tests in [test_dynamics.py](../../software/tests/test_dynamics.py) check that pads outside the face apply zero load, that separation cannot create tension and that shear remains within the friction bound.
+
 ## Verification
 
 The gap test in [test_m2.py](../../software/tests/test_m2.py) holds shaft position fixed. Increasing the gap reduces ADC while decreasing the gap raises it. Tendon travel stays equal in all three readings. The first index-finger cycle is available in the [original traces](../../results/simulation/traces.csv).

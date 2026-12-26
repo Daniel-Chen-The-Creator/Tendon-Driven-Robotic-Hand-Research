@@ -1,0 +1,1 @@
+session,hardware_revision,servo_id,channel,direction,frame_hz,logic_v,rail_v,current_limit_a,rest_ticks,low_ticks,high_ticks,measured_pulse_us,measured_angle_deg,peak_current_a,temperature_c,disconnect_pass,notes

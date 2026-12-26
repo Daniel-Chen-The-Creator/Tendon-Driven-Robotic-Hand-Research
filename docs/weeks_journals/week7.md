@@ -12,6 +12,8 @@ Can a finger stop on persistent evidence and release from a latched fault?
 
 [finger_controller.h](../../software/firmware/finger_controller.h) uses OPEN, APPROACH, CONTACT, HOLD, RELEASE and FAULT. M1 requires three scheduled readings at or above 300 ADC. A lower reading resets the counter. A clean reset after a fault requests release. It cannot resume the interrupted closure.
 
+The [native gate tests](../../software/tests/controller_test.cpp) also exercise predictive history reset, raw overload, interlock release, timeout, rate violations, clock rollover and invalid endpoints. These checks establish software behavior only.
+
 ## Verification
 
 [controller_test.cpp](../../software/tests/controller_test.cpp) covers threshold chatter, twenty repeated contact cycles, timing rollover and the 100 ms watchdog boundary. The last permitted contact sample at the travel limit is tested in [test_hand.py](../../software/tests/test_hand.py).

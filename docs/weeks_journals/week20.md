@@ -14,6 +14,8 @@ The [original replay](../../results/simulation/comparison/replay.html) shows all
 
 The [revised replay](../../results/simulation/refinement/replay.html) adds M2R, the reconstructed and new placements, a single-step diagnostic and direct links to the 14 intervals with different return status. Select SIM-058 or SIM-070, inspect the filtered and raw values at 3.60 s and step forward to 3.68 and 3.70 s.
 
+The [grasp dynamics viewer](../../results/simulation/mechanics/replay.html) opens on block B under pull. Select **Contact response** to compare signal recovery before and after added sensor errors. [dynamics.test.js](../../software/tests/dynamics.test.js) checks both interval scores and clipping for 67,200 rows and the mechanics of 1,680 trajectories.
+
 ## Verification
 
 In scene 18 the little finger’s M2 signal reaches 165 counts at 3.20 s. Immediately before the step the M2 command is 422‰ and the M1 command is 440‰. The [manuscript](../reports/contact-control.pdf) plots both signals and both commands. The test suite checks the final open state.
@@ -24,6 +26,7 @@ At 3.68 s the original signal reached 413 in both missed cases. M2R read 403 and
 python3 software/run.py --test-only
 python3 software/check_results.py
 python3 software/check_refinement.py
+python3 software/study_replay.py --check
 node --test software/tests/*.test.js
 ```
 

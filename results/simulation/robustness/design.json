@@ -1,0 +1,126 @@
+{
+  "source": "synthetic",
+  "reference": "fbf04ba2706bc43fd2536e1a01ae54da71a6cf6d",
+  "controller_settings": {
+    "M2R": [
+      10,
+      12,
+      1,
+      0
+    ],
+    "M2P": [
+      6,
+      10,
+      4,
+      2
+    ]
+  },
+  "development_seed": 40214,
+  "validation_seed": 40215,
+  "scales": [
+    1.0,
+    1.25,
+    1.5,
+    1.75,
+    2.0,
+    2.25
+  ],
+  "noise_drift_lag_ticks": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      2
+    ],
+    [
+      0,
+      -12,
+      0
+    ],
+    [
+      0,
+      -12,
+      2
+    ],
+    [
+      0,
+      12,
+      0
+    ],
+    [
+      0,
+      12,
+      2
+    ],
+    [
+      8,
+      0,
+      0
+    ],
+    [
+      8,
+      0,
+      2
+    ],
+    [
+      8,
+      -12,
+      0
+    ],
+    [
+      8,
+      -12,
+      2
+    ],
+    [
+      8,
+      12,
+      0
+    ],
+    [
+      8,
+      12,
+      2
+    ],
+    [
+      16,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      4
+    ]
+  ],
+  "groups": 84,
+  "placements": 20,
+  "cycles": 3360,
+  "samples": 10920000,
+  "interval_records": 67200,
+  "historical_cycles": 204,
+  "common_hold_ms": [
+    1400,
+    11400
+  ],
+  "edges_ms": [
+    3200,
+    5200,
+    7000,
+    9000
+  ],
+  "tick_ms": 20,
+  "band": [
+    388,
+    412
+  ],
+  "consecutive": 10,
+  "flag_bits": {
+    "1": "rate",
+    "2": "travel"
+  }
+}

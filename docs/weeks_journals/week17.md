@@ -12,6 +12,8 @@ How does a matched comparison change the interpretation of repeated sensor readi
 
 [metrics.py](../../software/host/metrics.py) computes an error for each finger during the common 10 s HOLD window. It averages the five digits in each scene before taking the M1 minus M2 difference. The [paired results](../../results/simulation/comparison/paired.csv) retain every scene.
 
+The [new paired analysis](../../software/study_analysis.py) reports gains, losses, onset differences and observed-only returns. In the [evaluation grid](../../results/simulation/robustness/paired.csv), 22,845 intervals had two qualifying model returns. M2P began its qualifying run a median of 40 ms later than M2R on those pairs.
+
 ## Verification
 
 Under gap steps the 20 differences ranged from 26.74 to 51.40 counts with a median of 38.23. M1 had lower error in three steady scenes. The analysis distinguishes scene contrasts from 50,000 temporally dependent samples in each controller and condition.

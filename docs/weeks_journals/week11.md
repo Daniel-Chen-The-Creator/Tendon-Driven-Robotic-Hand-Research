@@ -12,6 +12,8 @@ Do different fingertips confirm contact at different times under matched geometr
 
 [finger_controller.h](../../software/firmware/finger_controller.h) freezes a finger’s current command on the third qualifying ADC sample. A one-tick CONTACT state precedes HOLD. Falling below the detection threshold cannot restart M1 closure. The synthetic shaft may keep moving briefly after the command stops.
 
+M1 held each command after confirmation in the [planar simulation](../../software/sim/coupled.py). The [paired block comparison](../../results/simulation/mechanics/groups.csv) records 45 of 160 runs within 5 mm. A fixed closure after contact does not guarantee a stationary object.
+
 ## Verification
 
 The first scene in the [baseline summary](../../results/simulation/summary.csv) gives 660, 720, 600, 780 and 860 ms, in thumb-to-little-finger order. The corresponding commands are 330, 360, 300, 390 and 430‰. The [comparison summary](../../results/simulation/comparison/summary.csv) preserves the same M1 onset under both gap conditions.
