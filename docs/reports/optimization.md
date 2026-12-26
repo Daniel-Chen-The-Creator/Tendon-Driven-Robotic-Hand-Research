@@ -17,3 +17,11 @@ The [trial audit](../../software/bench/trials.py) checks the controller state th
 The window includes the sample at zero and the final unsupported sample at the reported duration. Post-trial samples remain in the original recording. Six new [regression tests](../../software/tests/test_bench.py) also cover fault persistence, trial identity, the exact endpoint and missing frames. The full 24-test bench suite passed. A software check cannot determine the position of an object from a state label.
 
 Run `python3 software/run.py --test-only --sanitize` from the repository root. The [trial protocol](../bench/study.md) specifies independent evidence of displacement.
+
+## Contact at the travel limit
+
+In the original stress model, the Python reference rejected the first reading taken at maximum closure. The C++ controller accepts up to three. A common [Python approach model](../../software/sim/approach.py) now serves the gain sweep, tuning runs, uncertainty study and planar simulation. The [independent auditor](../../software/check_studies.py) checks timing and the contact anchor directly from the trace.
+
+With 60 zero readings followed by three readings of 310 counts, the request first reaches 600 at 1.18 s. The controller reads the three qualifying samples at 1.20, 1.22 and 1.24 s. It enters HOLD at 1.26 s. A missing third confirmation invokes NO_CONTACT at 1.24 s and cannot be repaired by a later reading.
+
+The [boundary tests](../../software/tests/test_approach.py) enumerate all 32 sequences of 299 and 300 counts over the five critical ticks for M1, M2, M2R and M2P. All 128 combinations agreed on contact or fault timing. The unchanged C++ implementation serves as the reference. The first M1 fixture retained confirmation times of 660, 720, 600, 780 and 860 ms in digit order. M2 retained 400 of 400 recoveries on the original disturbed grid.

@@ -16,6 +16,8 @@ M1 held each command after confirmation in the [planar simulation](../../softwar
 
 ## Verification
 
+At maximum travel, the [planar M1 simulation](../../software/sim/coupled.py) now uses the same three-reading window as the native controller. A synthetic input of 60 zero readings followed by three 310-count readings confirmed contact at 1,240 ms. The [boundary tests](../../software/tests/test_approach.py) also reject late confirmation after a fault.
+
 The first scene in the [baseline summary](../../results/simulation/summary.csv) gives 660, 720, 600, 780 and 860 ms, in thumb-to-little-finger order. The corresponding commands are 330, 360, 300, 390 and 430‰. The [comparison summary](../../results/simulation/comparison/summary.csv) preserves the same M1 onset under both gap conditions.
 
 ```sh

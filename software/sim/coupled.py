@@ -5,6 +5,7 @@ from math import cos, sin, radians, degrees, isfinite
 
 from host.metrics import START, END
 from host.refinement import NAMES, require
+from sim.approach import Approach
 from sim.model import FIX, FINGERS, TICK_MS, Servo, adc_count, fsr_ohm
 from sim.uncertainty import Feedback, FRAMES, SETTINGS, Sensor, sensor_seed
 
@@ -162,7 +163,8 @@ def simulate(p, obj, mode, disturbed, substeps=40, stress=None):
     servos = [Servo() for _ in NAMES]
     controls = [Feedback(SETTINGS[mode]) for _ in NAMES] if mode in SETTINGS else []
     traces = [[] for _ in NAMES]
-    commands, streaks, contacts = [0] * 5, [0] * 5, [None] * 5
+    commands, contacts = [0] * 5, [None] * 5
+    approaches = [Approach() for _ in NAMES] if mode == "M1" else []
     output = []
     compression = [-g / 1000 for g in p.gaps] + [0.0, 0.0]
     for tick in range(FRAMES):
@@ -187,12 +189,9 @@ def simulate(p, obj, mode, disturbed, substeps=40, stress=None):
             elif mode == "M0":
                 commands[i] = min(600, commands[i] + 10)
             elif contacts[i] is None:
-                streaks[i] = streaks[i] + 1 if raw >= 300 else 0
-                if streaks[i] == 3:
+                commands[i] = approaches[i].step(raw)
+                if approaches[i].confirmed:
                     contacts[i] = tick
-                else:
-                    require(commands[i] < 600, "Missing M1 contact")
-                    commands[i] += 10
             traces[i].append((plant, raw, commands[i], f, flags))
             tension = (
                 body.normal[i] / FIX["tip_to_tendon_force_ratio"] + travel(servo) * FIX["return_n_per_mm"]

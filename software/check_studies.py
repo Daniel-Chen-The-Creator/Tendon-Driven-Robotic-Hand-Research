@@ -84,9 +84,12 @@ def command(z, u, f, flags, mode):
     if mode == "M0":
         require(all(v == min((i + 1) * 10, 600) for i, v in enumerate(u[:570])), "Fixed closure changed")
         return
-    hit = next(i for i in range(2, 70) if min(z[i - 2 : i + 1]) >= 300)
+    # Independent of the simulator. Tick 62 is the third sample taken at 600.
+    hit = next((i for i in range(2, 63) if min(z[i - 2 : i + 1]) >= 300), None)
+    require(hit is not None, "Expected NO_CONTACT on tick 62")
     anchor = u[hit]
-    require(anchor == hit * 10 and all(u[t] == 10 * (t + 1) for t in range(hit)), "Approach")
+    require(anchor == min(600, hit * 10) and
+            all(u[t] == min(600, 10 * (t + 1)) for t in range(hit)), "Approach")
     if mode == "M1":
         require(set(u[hit:570]) == {anchor}, "M1 contact stop")
         return

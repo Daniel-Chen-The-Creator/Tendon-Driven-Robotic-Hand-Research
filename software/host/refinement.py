@@ -10,6 +10,7 @@ from host.identify import displacement
 from host.metrics import EDGES, END, aggregate, measures
 from host.sweep import AMPLITUDES
 from host.validate import reference_update
+from sim.approach import Approach
 from sim.experiment import CONDITIONS, DEADBAND, HOLD_MS, PULSES, RELEASE_MS, TARGET
 from sim.model import FINGERS, TICK_MS, Finger, pwm_delta
 
@@ -136,19 +137,17 @@ def rollout(pair, channel, settings, *, skip_ms=None):
     """Python reference. Only the two diagnostic runs omit one command change."""
     plant = Finger(channel, pair.phase, contact=pair.contacts()[channel["name"]])
     anchor = None
-    streak = u = q4 = 0
+    approach = Approach()
+    u = q4 = 0
     for tick in range(END if skip_ms is None else EDGES[1] // TICK_MS):
         ms = tick * TICK_MS
         y, load, _, _ = plant.read(ms, displacement(pair.steps, pair.condition, ms))
         require(0 <= y < 800, "Non-nominal ADC during tuning")
         diag = (None, None, 0, 0)
         if anchor is None:
-            streak = streak+1 if y >= 300 else 0
-            if streak == 3:
+            u = approach.step(y)
+            if approach.confirmed:
                 anchor, q4 = u, y*16
-            else:
-                require(u < 600, "Unconfirmed contact in tuning")
-                u += 10
         else:
             q4, requested, diag = update(settings, q4, y, u, anchor)
             if ms != skip_ms:

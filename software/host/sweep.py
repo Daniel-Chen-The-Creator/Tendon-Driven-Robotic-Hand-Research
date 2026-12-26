@@ -3,6 +3,7 @@ from pathlib import Path
 
 from host.metrics import START, END, aggregate, measures
 from host.validate import reference_update
+from sim.approach import Approach
 from sim.experiment import COUNTS_PER_STEP, gap_delta
 from sim.model import FINGERS, TICK_MS, Finger
 
@@ -13,7 +14,8 @@ AMPLITUDES = (.5, .75, 1., 1.25, 1.5, 1.75, 2.)
 def candidate(channel, cycle, divisor, scale=1.0):
     finger = Finger(channel, cycle)
     anchor = None
-    above = command = q4 = rate = clipped = 0
+    approach = Approach()
+    command = q4 = rate = clipped = 0
     commands, adcs = [], []
     for tick in range(END):
         ms = tick * TICK_MS
@@ -21,13 +23,9 @@ def candidate(channel, cycle, divisor, scale=1.0):
         if not 0 <= adc < 800:
             raise ValueError(f"Invalid candidate sample at {ms} ms")
         if anchor is None:
-            above = above + 1 if adc >= 300 else 0
-            if above == 3:
+            command = approach.step(adc)
+            if approach.confirmed:
                 anchor, q4 = command, adc * 16
-            elif command < 600:
-                command += 10
-            else:
-                raise ValueError("Gain sweep expects contact before the approach limit")
         else:
             q4, command, feedback = reference_update(q4, adc, command, anchor, divisor)
             if tick >= START:

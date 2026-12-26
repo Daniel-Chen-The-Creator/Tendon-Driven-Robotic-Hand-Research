@@ -138,6 +138,8 @@ The first fault latches and freezes that channel. STOP applies to all five chann
 
 The model supplies no power cutoff, hardware watchdog or reliable disconnection diagnosis. The stated limits apply only to the simulation.
 
+The [reference approach](sim/approach.py) counts a reading at maximum travel only if the previous command was already 600. The final eligible contact is tick 62, at 1,240 ms. If contact is still absent, the nominal reference raises `NoContact` and the native controller latches NO_CONTACT. The [independent boundary tests](tests/test_approach.py) cover all 32 threshold patterns on ticks 58 through 62.
+
 ## Parameter provenance
 
 See [the model profile](sim/profile.json) for all values and [the forward model](sim/model.py) for their use.

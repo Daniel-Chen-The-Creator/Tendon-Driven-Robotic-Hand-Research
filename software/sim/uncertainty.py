@@ -7,6 +7,7 @@ import random
 
 from host.metrics import EDGES, START, END, recovery, variation
 from host.refinement import DATA, NAMES, records, require
+from sim.approach import Approach
 from sim.model import FINGERS, TICK_MS, Finger
 
 FRAMES = 650
@@ -91,7 +92,8 @@ class Feedback:
 
     def __init__(self, settings):
         self.band, self.divisor, self.horizon, self.gain = settings
-        self.u = self.above = self.q = 0
+        self.approach = Approach()
+        self.u = self.q = 0
         self.contact = self.anchor = None
 
     def step(self, tick, raw):
@@ -101,15 +103,13 @@ class Feedback:
             self.u = max(0, self.u - 10)
             return self.u, -1, 0
         if self.anchor is None:
-            self.above = self.above + 1 if raw >= 300 else 0
-            if self.above == 3:
+            self.u = self.approach.step(raw)
+            if self.approach.confirmed:
                 self.contact = tick
                 self.anchor = self.u
                 self.q = 16 * raw
                 self.history = deque([self.u] * self.horizon, maxlen=self.horizon)
                 return self.u, raw, 0
-            require(self.u < 600, "Missing contact")
-            self.u += 10
             return self.u, -1, 0
         self.q = (self.q + 16 * raw + 1) // 2
         filtered = (self.q + 8) // 16

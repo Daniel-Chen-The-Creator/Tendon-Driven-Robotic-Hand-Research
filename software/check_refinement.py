@@ -62,6 +62,7 @@ def expected_trace(pair, mode, channel, rotation):
                     q4 = 16*raw
                     diag = (raw, TARGET-raw, 0, 0)
             else:
+                require(i < 62, "Expected NO_CONTACT on tick 62")
                 state, u = "APPROACH", min(600, u+10)
         else:
             state = "HOLD"

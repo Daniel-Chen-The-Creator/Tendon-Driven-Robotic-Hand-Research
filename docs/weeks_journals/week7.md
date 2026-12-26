@@ -16,6 +16,8 @@ The [native gate tests](../../software/tests/controller_test.cpp) also exercise 
 
 ## Verification
 
+The [travel-limit experiment](../reports/optimization.md#contact-at-the-travel-limit) exposed a 40 ms discrepancy at maximum closure. The [reference approach](../../software/sim/approach.py) now waits for all three permitted readings. All 32 threshold sequences agreed with the native controller across four modes in [the differential tests](../../software/tests/test_approach.py).
+
 [controller_test.cpp](../../software/tests/controller_test.cpp) covers threshold chatter, twenty repeated contact cycles, timing rollover and the 100 ms watchdog boundary. The last permitted contact sample at the travel limit is tested in [test_hand.py](../../software/tests/test_hand.py).
 
 ```sh
