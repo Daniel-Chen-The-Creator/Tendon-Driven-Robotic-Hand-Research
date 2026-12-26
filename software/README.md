@@ -6,6 +6,8 @@ The original experiment compares fixed closure (M0), independent contact stop (M
 
 ## Reproduce the experiment
 
+For a read-only check of an existing checkout, install Node.js 24 alongside the compiler and Python. Run `python3 software/verify.py` for the complete native, host and replay test suites, data hashes, local file links and journal dates. Add `--sanitize` for compiler instrumentation or `--full` for the independent numerical audits. A full check uses the committed raw data. The generation commands below also rerun the forward models.
+
 Run from the repository root with Python 3.9 or newer and a C++11 compiler. On macOS the Apple command line tools provide the compiler. The host uses only the Python standard library. It opens no serial port and sends no motor commands.
 
 ```sh

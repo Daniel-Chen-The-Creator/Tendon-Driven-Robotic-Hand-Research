@@ -6,6 +6,16 @@ How well does a hand maintain fingertip contact, and how far does the object mov
 
 [All reports](docs/reports/) · [Original study](docs/reports/contact-control.pdf) · [M2 revision](docs/reports/m2-refinement.pdf) · [Verification](docs/reports/verification.pdf) · [Software](software/README.md)
 
+## Verify a checkout
+
+Run the [offline check](software/verify.py) on macOS or Linux with Python 3.9+, a C++11 compiler and Node.js 24. The standard check compiles the controllers, exercises the bench tools and viewers, verifies the published data and checks the journal calendar. It uses no connected device.
+
+```sh
+python3 software/verify.py
+```
+
+Add `--full` to rescore the archived traces and reconstruct the joint viewer in temporary storage. [Continuous integration](.github/workflows/verify.yml) runs the standard command on pushes to main and pull requests. The [verification notes](docs/reports/optimization.md) document additional edge cases.
+
 ## Contact recovery and object motion
 
 M2P adjusts M2R's feedback using four recent command changes. It retains the ±3‰ rate cap and ±70‰ travel window. Across 20 new placements, six gap multipliers and 14 sensor profiles, M2P gained 1,901 returns and lost 469 [relative to M2R](results/simulation/robustness/paired.csv). A return requires ten consecutive readings in 388–412 ADC counts.

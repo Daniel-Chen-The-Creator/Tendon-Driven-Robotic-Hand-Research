@@ -1,2 +1,4 @@
 # Preserve exact benchmark bytes, including the CRLF written by csv.writer.
-results/simulation/** -text -diff
+results/simulation/** -text -diff linguist-generated=true
+# Keep generated evidence intact while counting the editable viewer sources normally.
+docs/reports/*.sha256 text eol=lf

@@ -16,9 +16,12 @@ Can the reported equations, figures and numerical comparisons be traced to archi
 
 ## Verification
 
+The [single-command check](../../software/verify.py) validates data digests, relative document links and the 20 scheduled intervals, including the December to January boundary. Its [negative controls](../../software/tests/test_integrity.py) use disposable copies. The [continuous verification workflow](../../.github/workflows/verify.yml) runs the same standard checks in a clean Linux checkout.
+
 The report generator checks 33 input digests before rendering. The [archive](../reports/archive/7017d21/) retains the original 22 digests and both earlier PDFs. Check mode compares the three previous PDFs byte for byte in the reference environment. The data audits remain available without ReportLab.
 
 ```sh
+python3 software/verify.py --full
 python3 software/check_results.py
 python3 software/check_reconstruction.py
 python3 software/check_refinement.py
