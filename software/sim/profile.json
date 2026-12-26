@@ -1,0 +1,46 @@
+{
+  "id": "nano-mg90s-fsr402-v1",
+  "published": {
+    "board": "Arduino Nano Classic A000005",
+    "adc_bits": 10,
+    "nominal_vref_v": 5.0,
+    "driver": "NXP PCA9685",
+    "pwm_bits": 12,
+    "oscillator_hz": 25000000,
+    "servo": "TowerPro MG90S",
+    "servo_test_v": 4.8,
+    "seconds_per_60_deg": 0.10,
+    "stall_kgf_cm": 1.8,
+    "deadband_us": 1.0,
+    "sensor": "Interlink FSR 402"
+  },
+  "approximate_guide_fig2_gf_ohm": [
+    [26, 160000], [27, 98000], [30, 71000], [40, 50000], [50, 38000],
+    [60, 31000], [70, 21500], [100, 15500], [150, 12000], [200, 8500],
+    [300, 6500], [500, 4200], [1000, 2600], [1500, 1900], [2000, 1530]
+  ],
+  "fixture_assumptions": {
+    "request_hz": 50,
+    "relative_us_per_deg": 10.0,
+    "relative_span_us": 1000.0,
+    "lag_s": 0.04,
+    "thumb_rotation_permille": 250,
+    "effective_radius_mm": 8.0,
+    "slack_mm": 0.6,
+    "return_n_per_mm": 0.12,
+    "tip_to_tendon_force_ratio": 0.30,
+    "contact_n_per_mm_of_tendon": [0.60, 0.70, 0.80, 0.90],
+    "gap_offsets_mm": [-0.4, -0.2, 0, 0.2, 0.4],
+    "divider_ohm": 10000,
+    "unloaded_ohm": 20000000,
+    "jitter_counts": 2
+  },
+  "thumb_rotation_channel": 0,
+  "fingers": [
+    {"name": "thumb",  "pwm": 1, "adc": "A0", "gap_mm": 2.8},
+    {"name": "index",  "pwm": 2, "adc": "A1", "gap_mm": 3.2},
+    {"name": "middle", "pwm": 3, "adc": "A2", "gap_mm": 2.3},
+    {"name": "ring",   "pwm": 4, "adc": "A3", "gap_mm": 3.6},
+    {"name": "pinky",  "pwm": 5, "adc": "A6", "gap_mm": 4.2}
+  ]
+}

@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+/results/simulation/*
+!/results/simulation/index.svg
+!/results/simulation/replay.html
+!/results/simulation/summary.csv
+!/results/simulation/traces.csv
+!/results/simulation/comparison/
+/results/simulation/comparison/*
+!/results/simulation/comparison/*.csv
+!/results/simulation/comparison/*.json
+!/results/simulation/comparison/*.html
+!/results/simulation/comparison/*.svg

@@ -1,0 +1,2 @@
+# Preserve exact benchmark bytes, including the CRLF written by csv.writer.
+results/simulation/** -text -diff
