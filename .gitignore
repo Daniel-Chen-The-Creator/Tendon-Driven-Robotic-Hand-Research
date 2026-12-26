@@ -34,3 +34,9 @@ __pycache__/
 !/results/simulation/mechanics/design.json
 !/results/simulation/mechanics/replay.html
 /bench-data/
+!/results/simulation/ablation/
+/results/simulation/ablation/*
+!/results/simulation/ablation/summary.csv
+!/results/simulation/ablation/contrasts.csv
+!/results/simulation/ablation/design.json
+!/results/simulation/ablation/cycles.csv.gz

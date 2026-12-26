@@ -30,9 +30,14 @@ constexpr int kPredictGain = 2;
 constexpr int kPredictDeadband = 6;
 constexpr int kPredictCountsPerStep = 10;
 
-enum class Mode : uint8_t { M0, M1, M2, M2R, M2P };
+// The last two variants are counterfactuals for the offline factorial study.
+enum class Mode : uint8_t { M0, M1, M2, M2R, M2P, RHistory, PPlain };
 inline bool regulates(Mode mode) {
-    return mode == Mode::M2 || mode == Mode::M2R || mode == Mode::M2P;
+    return mode == Mode::M2 || mode == Mode::M2R || mode == Mode::M2P ||
+           mode == Mode::RHistory || mode == Mode::PPlain;
+}
+inline bool predicts(Mode mode) {
+    return mode == Mode::M2P || mode == Mode::RHistory;
 }
 enum class Command : uint8_t { None, Close, Open, Stop, Reset };
 enum class State : uint8_t { Open, Approach, Contact, Hold, Release, Fault };
@@ -116,7 +121,7 @@ private:
                 out_.state = State::Contact;
                 if (regulates(mode_)) {
                     anchor_ = out_.command;
-                    if (mode_ == Mode::M2P) {
+                    if (predicts(mode_)) {
                         for (int& item : history_) item = anchor_;
                         oldest_ = 0;
                     }
@@ -141,17 +146,17 @@ private:
 
     void maintain(int adc) {
         // Four fractional bits. M2R and M2P halve the old sample weight at each tick.
-        const bool predict = mode_ == Mode::M2P;
-        const bool revised = mode_ == Mode::M2R || predict;
-        const int band = predict ? kPredictDeadband : revised ? kRevisedDeadband : kDeadband;
-        const int divisor = predict ? kPredictCountsPerStep :
+        const bool narrow = mode_ == Mode::M2P || mode_ == Mode::PPlain;
+        const bool revised = mode_ != Mode::M2;
+        const int band = narrow ? kPredictDeadband : revised ? kRevisedDeadband : kDeadband;
+        const int divisor = narrow ? kPredictCountsPerStep :
                             revised ? kRevisedCountsPerStep : kCountsPerStep;
         filtered_q4_ = revised ? (filtered_q4_ + 16L * adc + 1) / 2
                                : (3L * filtered_q4_ + 16L * adc + 2) / 4;
         feedback_.filtered_adc = (filtered_q4_ + 8) / 16;
         feedback_.error = kTarget - feedback_.filtered_adc;
         int error = feedback_.error;
-        if (predict) {
+        if (predicts(mode_)) {
             error -= kPredictGain * (out_.command - history_[oldest_]);
             history_[oldest_] = out_.command;
             oldest_ = (oldest_ + 1) % kHistory;

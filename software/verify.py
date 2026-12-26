@@ -15,6 +15,9 @@ MANIFESTS = {
     "data": (33, "6277d194cee15640a81a3cdb583e5fcf445e8f1f96e58e22fac1b26ccd0c3950"),
     "studies": (30, "64ff3936d9f9200599f21a7bfd891686805e00b302457de0d974a11a1a2c726b"),
 }
+EXTENSIONS = {
+    "ablation": (4, "cd30a8f2ff1924c8d9581f549533ff13d6c5631e72a9e25c778b4c42dfc4e876"),
+}
 
 
 def check(test, message):
@@ -90,13 +93,14 @@ def main():
     opts = cli.parse_args()
     if not shutil.which("node"):
         cli.error("The replay tests require Node.js. The reference version is 24.")
-    print(f"Verified {provenance(ROOT, MANIFESTS)} data files", flush=True)
+    print(f"Verified {provenance(ROOT, {**MANIFESTS, **EXTENSIONS})} data files", flush=True)
     print(f"Verified 20 journal intervals and {documents(ROOT)} local document links", flush=True)
     tests = sorted((ROOT / "software/tests").glob("*.test.js"))
     check(tests, "Missing replay tests")
     run(sys.executable, "software/run.py", "--test-only", *(["--sanitize"] if opts.sanitize else []))
     run("node", "--test", *(str(path.relative_to(ROOT)) for path in tests))
     if opts.full:
+        run(sys.executable, "software/ablation.py", "--audit")
         for study in ("results", "reconstruction", "refinement", "studies"):
             run(sys.executable, f"software/check_{study}.py")
         for artifact in ("analysis", "replay"):

@@ -62,6 +62,8 @@ A recovery interval begins at one of the four gap edges and ends before the next
 
 ### Paired results
 
+The original contrast changes the internal band, step divisor and command history together. The subsequent [four-arm ablation](optimization.md#prediction-at-fixed-tuning) varies history at each fixed pair of tuning parameters. Its [data](../../results/simulation/ablation/) are separate from the original results below.
+
 | Comparison stratum | Intervals per mode | M2R model returns | M2P model returns | Difference |
 |---|---:|---:|---:|---:|
 | Negative drift | 9,600 | 5,296 | 6,846 | +1,550 |

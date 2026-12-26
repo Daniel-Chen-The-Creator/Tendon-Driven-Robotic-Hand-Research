@@ -33,3 +33,23 @@ The [verification command](../../software/verify.py) checks the two original man
 The [workflow](../../.github/workflows/verify.yml) runs with read-only repository access. A standard run also compiles the native controller, executes the host and viewer tests and checks all 20 journal periods against the October 26, 2026 start. The optional full run rescores saved traces. File hashes establish byte identity. The separate numerical checks test the interpretation of those bytes.
 
 The generated exports in `results/simulation` are marked with the [Linguist generated attribute](https://github.com/github-linguist/linguist/blob/main/docs/overrides.md#generated-code). Source templates, simulation code, firmware and tests retain their ordinary language classifications.
+
+## Prediction at fixed tuning
+
+The [four-arm experiment](../../software/ablation.py) compares the 10-count deadband and divisor 12 of M2R with the 6-count deadband and divisor 10 of M2P. For each choice it either applies a gain of two to the four-update command history or sets this gain to zero. No setting was selected using the additional seed 40219. Seeds 40215 and 40218 repeat the exploratory comparison.
+
+Each arm and seed contains 20 placements, six gap multipliers and 14 sensor profiles. The five fingers and four step edges yield 33,600 paired intervals per arm and seed. The native C++ controller reproduced all commands on the 20,160 simulated hand cycles. On seed 40215 the two original arms matched both sets of historical interval scores.
+
+| Seed | M2P without prediction | M2P | Change in returns | Change in motion | Extra stable tails |
+|---|---:|---:|---:|---:|---:|
+| 40215 | 24,752 | 24,746 | -6 | -13.37% | 565 |
+| 40218 | 24,796 | 24,900 | +104 | -13.25% | 526 |
+| 40219 | 24,990 | 25,162 | +172 | -13.11% | 393 |
+
+The return rule requires any ten consecutive model readings in 388 to 412 counts. The tail rule requires all final 30 samples of a plateau in range. Motion sums absolute changes in applied closure during the 10 s hold, averaged over finger cycles. This measure does not quantify actuator energy or wear.
+
+Prediction at fixed M2P tuning reduced motion in all three grids. Its effect on returns differed by drift direction. Under negative drift it gained 436, 478 and 557 returns. Under positive drift it lost 562, 469 and 489. With the wider M2R settings, adding prediction reduced pooled returns by 837, 369 and 656. M2R retained more stable tails than M2P in all three grids. The earlier M2P comparison combined all three design changes.
+
+The [paired contrasts](../../results/simulation/ablation/contrasts.csv) include empirical 2.5th and 97.5th percentiles from 2,000 resamples of five whole placements within each stiffness profile. Each draw preserves the dependent readings within a placement. At fixed M2P tuning the pooled return differences were -0.018, +0.310 and +0.512 percentage points. All three intervals include zero at reported precision. These ranges describe variation in the synthetic placement sample.
+
+The [summary](../../results/simulation/ablation/summary.csv), [design](../../results/simulation/ablation/design.json) and [compressed cycles](../../results/simulation/ablation/cycles.csv.gz) are identified by the [manifest](ablation.sha256). Each four-bit mask records the edges at 3.20, 5.20, 7.00 and 9.00 s in order from the least significant bit. Run `python3 software/ablation.py --audit` to recompute the tables. The full regeneration command is `python3 software/ablation.py --check --workers 4`.

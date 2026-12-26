@@ -50,6 +50,17 @@ python3 software/bench_tools.py plan bench-data/planned-study
 
 The [passive sensor sketch](firmware/bench_logger/) and [single-servo diagnostic](firmware/servo_check/) are independent Nano builds. The diagnostic ships disabled. Review [wiring, isolation and instrument checks](../docs/bench/) before any physical use. The host simulation has no path to these outputs.
 
+### Prediction ablation
+
+[ablation.py](ablation.py) evaluates two independent choices. The controller uses either the M2R or M2P band and divisor, with or without the four-update history term. The native V2 adapter accepts `R_HISTORY` for M2R tuning with prediction and `P_PLAIN` for M2P tuning without prediction. Both additional arms are confined to the offline comparison.
+
+```sh
+python3 software/ablation.py --audit
+python3 software/ablation.py --check --workers 4
+```
+
+Audit mode recomputes the paired summaries from the saved masks and matches all 67,200 original interval outcomes on seed 40215. Check mode regenerates 20,160 five-finger cycles in temporary storage, verifies the native commands at every update and compares all four exports. Omitting both flags generates the simulation outputs. The [study design](../docs/reports/optimization.md#prediction-at-fixed-tuning) describes the pairing.
+
 | Option for `run.py` | Effect |
 |---|---|
 | `--test-only` | Compile and run controller and host tests without publishing results. |

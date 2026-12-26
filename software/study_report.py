@@ -571,10 +571,10 @@ def closing(p):
     p.title("Implications for physical testing")
     p.prose(
         129,
-        "Recent command history improved the pooled signal criterion chiefly under negative drift. "
-        "Neither feedback strategy improved the 5 mm outcome relative to fixed closure in the primary "
-        "block study. Higher modeled loading accompanied the displacement advantage of M0. We cannot "
-        "rank hardware strategies without measuring surface damage, slip and actuator limits.",
+        "M2P changed the deadband and step divisor as well as the prediction term. Its pooled gain "
+        "over M2R cannot be attributed to prediction alone. Both feedback strategies met the 5 mm "
+        "criterion less often than fixed closure, which produced higher loads. Physical comparisons "
+        "require measurements of surface damage, slip and actuator limits.",
         end=201,
     )
     p.sub(226, "Proposed validation")

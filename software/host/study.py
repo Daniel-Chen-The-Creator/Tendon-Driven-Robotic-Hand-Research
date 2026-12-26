@@ -78,7 +78,7 @@ def native_check(device, mode, traces, contact):
         len(traces) == len(contact) == len(NAMES) and all(len(t) == FRAMES for t in traces),
         "Expected five complete trajectories",
     )
-    extended = mode in ("M2R", "M2P")
+    extended = mode in ("M2R", "M2P", "R_HISTORY", "P_PLAIN")
     version = "V2" if extended else "V1"
     requests, expected = [], []
     for i, frame in enumerate(zip(*traces)):

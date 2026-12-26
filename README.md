@@ -18,6 +18,8 @@ Add `--full` to rescore the archived traces and reconstruct the joint viewer in 
 
 ## Contact recovery and object motion
 
+The [four-arm comparison](docs/reports/optimization.md#prediction-at-fixed-tuning) separates prediction from the deadband and step divisor. At fixed M2P tuning, prediction lowered mean command variation by 13.11% to 13.37% across three placement seeds. Model returns changed by -6, +104 and +172 out of 33,600 intervals per seed. The [paired data](results/simulation/ablation/contrasts.csv) show opposite effects under positive and negative drift.
+
 M2P adjusts M2R's feedback using four recent command changes. It retains the ±3‰ rate cap and ±70‰ travel window. Across 20 new placements, six gap multipliers and 14 sensor profiles, M2P gained 1,901 returns and lost 469 [relative to M2R](results/simulation/robustness/paired.csv). A return requires ten consecutive readings in 388–412 ADC counts.
 
 | Synthetic endpoint | M2R | M2P |
