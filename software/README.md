@@ -23,6 +23,14 @@ The full run builds in a temporary directory, runs the tests, reproduces the ori
 | `--baseline-only` | Run the tests and regenerate just the four original M0/M1 files. |
 | `--sanitize` | Build both executables with AddressSanitizer and UndefinedBehaviorSanitizer on a supported compiler. |
 
+### Replay checks
+
+After generating the comparison, a separate Node.js test invokes the exported replay’s event handlers with a simulated document. It checks the 200 combinations of scene, condition and finger, then exercises play, pause, speed, drag, release and replay at two chart widths. This test does not render a browser layout.
+
+```sh
+node --test software/tests/replay.test.js
+```
+
 ## Reconstruction
 
 The [reconstruction study](RECONSTRUCTION.md) estimates gaps, stiffnesses and disturbance timing using only M0 observations, scores predictions against M1 and M2, and runs 120 additional virtual trials. Its outputs have a separate directory and a dedicated audit.
