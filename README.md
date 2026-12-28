@@ -1,6 +1,6 @@
 # Five-Finger Tendon-Driven Robotic Hand
 
-How well does a hand maintain fingertip contact, and how far does the object move? The current work evaluates these questions separately in simulation. The hardware is unassembled.
+How well does a hand maintain fingertip contact, and how far does the object move? The simulations evaluate contact and object motion separately. A [CAD study](results/cad/hand-motion/) examines how far the fingers can close and what limits thumb opposition. The hardware remains unassembled.
 
 [Research draft](docs/reports/grasp-study-draft.pdf) · [Interactive replay](results/simulation/mechanics/replay.html) · [Methods and data](docs/reports/grasp-study.md) · [Bench guide](docs/bench/) · [Weekly journal](docs/weeks_journals/README.md)
 
@@ -15,6 +15,19 @@ python3 software/verify.py
 ```
 
 Add `--full` to rescore the archived traces and reconstruct the joint viewer in temporary storage. [Continuous integration](.github/workflows/verify.yml) runs the standard command on pushes to main and pull requests. The [verification notes](docs/reports/optimization.md) document additional edge cases.
+
+## CAD Assembly and Kinematic Validation
+
+**All five digits flexed together in a partial grip.** In the pinch attempt, the thumb and index pads remained **54.193 mm apart**. The [Onshape study](results/cad/hand-motion/README.md) used a rigid assembly of 17 components with 15 independently positioned joints. Each digit completed two flexion cycles and returned to zero at the displayed precision.
+
+| Check | Result |
+|---|---|
+| [Saved poses](results/cad/hand-motion/poses.csv) | All 10 poses were restored after reopening the assembly. All 17 components were checked in each pose, with no overlap detected. |
+| [Thumb opposition](results/cad/hand-motion/checks.csv) | With the other 14 joints at zero, the thumb base cleared the palm at 62.83° and overlapped the palm wall at 62.84°. |
+| [Finger clearance](results/cad/hand-motion/clearances.csv) | In the partial grip, the little finger came closest to the palm. Its distal segment remained 26.601 mm away. |
+| [Closure path](results/cad/hand-motion/sweep.csv) | A separate sweep checked 136 component pairs at each of 66 poses. It found no overlap in 8,976 pair checks. |
+
+The sampled angles describe this assembly. Rated travel, tendon coupling, printed fit and physical grasp force remain unverified.
 
 ## Displacement feedback
 
@@ -150,4 +163,4 @@ This project's intended independent contributions focus on sensor integration, f
 
 ## Research Status
 
-The offline comparison is reproducible from the supplied code and model profile. Hardware calibration and controlled grasp experiments remain open.
+The offline comparison is reproducible from the supplied code and model profile. The CAD measurements document finger motion and a limit on thumb opposition. Hardware assembly, calibration and controlled grasp experiments remain open.

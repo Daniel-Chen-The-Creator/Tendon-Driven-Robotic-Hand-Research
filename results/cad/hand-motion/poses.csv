@@ -1,0 +1,11 @@
+pose,index_mcp_deg,index_pip_deg,index_dip_deg,middle_mcp_deg,middle_pip_deg,middle_dip_deg,ring_mcp_deg,ring_pip_deg,ring_dip_deg,little_mcp_deg,little_pip_deg,little_dip_deg,thumb_cmc_deg,thumb_mcp_deg,thumb_ip_deg,instances_checked_after_reopen,interference_after_reopen
+Home,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,17,clear
+Index_Flex,25,50,50,0,0,0,0,0,0,0,0,0,0,0,0,17,clear
+Middle_Flex,0,0,0,25,50,50,0,0,0,0,0,0,0,0,0,17,clear
+Ring_Flex,0,0,0,0,0,0,25,50,50,0,0,0,0,0,0,17,clear
+Little_Flex,0,0,0,0,0,0,0,0,0,25,50,50,0,0,0,17,clear
+Thumb_Flex_Partial,0,0,0,0,0,0,0,0,0,0,0,0,62,25,50,17,clear
+Half_Grip,12.5,25,25,12.5,25,25,12.5,25,25,12.5,25,25,31,12.5,25,17,clear
+Grip_Partial,25,50,50,25,50,50,25,50,50,25,50,50,62,25,50,17,clear
+Grip_Limit_Partial,25,50,50,25,50,50,25,50,50,25,50,50,62.83,25,50,17,clear
+Pinch_Approach,25,50,50,0,0,0,0,0,0,0,0,0,62.83,25,50,17,clear
